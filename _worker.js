@@ -22,9 +22,12 @@ function decode(n) {
 /* រូបទីមួយក្នុងកម្រងរូបភាព៖ ១) OVR (រូបដែលបានកែក្នុង Editor) ២) កម្រងលំនាំដើមក្នុង index.html ៣) ឯកសារ templates/ឈ្មោះម៉ូត/ */
 const TPL = { 1: 'premium', 2: 'standard', 3: 'royal' }, TID = { 1: 'inv', 2: 'inv2', 3: 'inv3' };
 const GRX = /var G\s*=\s*\[\s*\\?["']([^"'\\]+)/;
-async function findImg(html, env, origin) {
+const PHX = /class="ph"[^>]*background-image:url\(\s*['"]?([^)'" ]+)/;   /* រូបទីមួយក្នុងកម្រង ម៉ូត Royal (div.ph) */
+async function findImg(html, env, origin, forceTpl) {
   let tpl = 3, o = null;
   try { const m = html.match(/OVR_START\*\/([\s\S]*?)\/\*OVR_END/); if (m) { o = JSON.parse(m[1]); tpl = +o.tpl || 3; } } catch (e) {}
+  try { const mt = await getMeta(env); if (mt && mt.tpl) tpl = +mt.tpl || tpl; } catch (e) {}
+  if (forceTpl >= 1 && forceTpl <= 3) tpl = forceTpl;   /* ម៉ូតរបស់តំណភ្ញៀវនេះ */
   if (env.GUESTS) { try { const k = await env.GUESTS.get('og' + tpl); if (k) return { s: k, from: 'KV (រូបទីមួយពី Editor)' }; } catch (e) {} }
   try {
     if (o) {
@@ -37,10 +40,14 @@ async function findImg(html, env, origin) {
   for (const f of ['script.js', 'template.html']) {
     try {
       const r = await env.ASSETS.fetch(new Request(origin + '/templates/' + TPL[tpl] + '/' + f));
-      if (r.status === 200) { const q = (await r.text()).match(GRX); if (q) return { s: q[1], from: 'templates/' + TPL[tpl] + '/' + f }; }
+      if (r.status === 200) { const tx = await r.text(), q = tx.match(GRX) || tx.match(PHX); if (q) return { s: q[1], from: 'templates/' + TPL[tpl] + '/' + f }; }
     } catch (e) {}
   }
   return { s: '', from: 'none' };
+}
+async function getMeta(env) {
+  if (!env.GUESTS) return null;
+  try { const m = await env.GUESTS.get('cfgmeta', 'json'); return m && typeof m === 'object' ? m : null; } catch (e) { return null; }
 }
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -69,9 +76,10 @@ export default {
         try {
           const txt = await request.text();
           if (!txt || txt.length > 20000000) return JJ({ ok: 0 }, 413);
-          const o = JSON.parse(txt);
-          if (!o || typeof o !== 'object') return JJ({ ok: 0 }, 400);
+          if (txt.charAt(0) !== '{' || txt.charAt(txt.length - 1) !== '}') return JJ({ ok: 0 }, 400);
           await env.GUESTS.put('cfg', txt);
+          /* meta តូច (ម៉ូត + ឈ្មោះ) សម្រាប់ preview — មិន parse config ធំ ដើម្បីកុំស៊ី CPU */
+          try { const mh = request.headers.get('x-cfg-meta'); if (mh) { const mo = JSON.parse(decodeURIComponent(mh)); if (mo && typeof mo === 'object') await env.GUESTS.put('cfgmeta', JSON.stringify(mo)); } } catch (e) {}
           return JJ({ ok: 1 });
         } catch (e) { return JJ({ ok: 0 }, 400); }
       }
@@ -111,8 +119,9 @@ export default {
     /* រូបទីមួយនៃកម្រងរូបភាព សម្រាប់ preview (?debug=1 បង្ហាញប្រភព) */
     if (url.pathname === '/og-img') {
       const hr = await env.ASSETS.fetch(new Request(url.origin + '/'));
-      const f = await findImg(await hr.text(), env, url.origin), s = f.s;
-      if (url.searchParams.has('debug')) return new Response(JSON.stringify({ from: f.from, image: s.slice(0, 120) }), { headers: { 'content-type': 'application/json' } });
+      const tq = +url.searchParams.get('t') || 0;
+      const f = await findImg(await hr.text(), env, url.origin, tq), s = f.s;
+      if (url.searchParams.has('debug')) return new Response(JSON.stringify({ t: tq || 'auto', from: f.from, image: s.slice(0, 120) }), { headers: { 'content-type': 'application/json' } });
       const dm = s.match(/^data:(image\/[\w.+-]+);base64,([\s\S]+)$/);
       if (dm) {
         const bin = atob(dm[2]), u8 = new Uint8Array(bin.length);
@@ -137,6 +146,7 @@ export default {
         const d = await request.json(), t = +d.t, s = String(d.d || '');
         if (!(t >= 1 && t <= 3) || !/^data:image\/(jpeg|png|webp);base64,/.test(s) || s.length > 4000000) return J({ ok: 0 }, 400);
         await env.GUESTS.put('og' + t, s);
+        await env.GUESTS.put('ogv' + t, String(Date.now()));   /* ប្តូរ URL រូប preview ដើម្បីឲ្យ Telegram/Facebook ទាញថ្មី */
         return J({ ok: 1 });
       } catch (e) { return J({ ok: 0 }, 400); }
     }
@@ -167,15 +177,20 @@ export default {
     if (!name) return res;
     name = name.slice(0, 80);
 
-    let html = await res.text(), g = FALLBACK.groom, b = FALLBACK.bride;
+    let html = await res.text(), g = FALLBACK.groom, b = FALLBACK.bride, ptpl = +url.searchParams.get('t') || 3, ogv = '';
     try {
+      const mt = await getMeta(env);
       const m = html.match(/OVR_START\*\/([\s\S]*?)\/\*OVR_END/);
-      if (m) { const o = JSON.parse(m[1]), t = o['t' + o.tpl] || {}; g = t.gn || g; b = t.bn || b; }
+      const o = mt || (m ? JSON.parse(m[1]) : null);
+      const qt = +url.searchParams.get('t');
+      ptpl = qt >= 1 && qt <= 3 ? qt : (o && +o.tpl) || 3;     /* ម៉ូតរបស់តំណភ្ញៀវនេះ */
+      if (o) { const t = o['t' + ptpl] || {}; g = t.gn || g; b = t.bn || b; }
+      if (env.GUESTS) { try { ogv = (await env.GUESTS.get('ogv' + ptpl)) || ''; } catch (e) {} }
     } catch (e) {}
     const couple = g && b ? g + ' និង ' + b : (g || b);
     const title = 'សូមគោរពអញ្ជើញ ' + name;
     const desc = 'សិរីមង្គលអាពាហ៍ពិពាហ៍' + (couple ? ' ' + couple : '');
-    const img = url.origin + '/og-img';
+    const img = url.origin + '/og-img?t=' + ptpl + (ogv ? '&v=' + encodeURIComponent(ogv) : '');
 
     const meta = '<meta property="og:title" content="' + esc(title) + '"><meta property="og:description" content="' + esc(desc) +
       '"><meta property="og:image" content="' + esc(img) + '"><meta property="og:url" content="' + esc(request.url) +
