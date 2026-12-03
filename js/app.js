@@ -93,7 +93,7 @@ function ogGal(){var h=invRaw(),i=h.indexOf('var G=['),e=h.indexOf('];',i);try{r
 function srcOf(id){var h=invRaw(),q=h.indexOf('id="'+id+'"'),a=h.indexOf('src="',q)+5;return h.slice(a,h.indexOf('"',a))}
 function maxG(){return window.__edt==2?6:Infinity}
 function khn(n){return String(n).replace(/[0-9]/g,function(d){return"០១២៣៤៥៦៧៨៩".charAt(d)})}
-var OGL={};function pushOg(s){var t=window.__edt||selT();if(!s||!/^data:image\//.test(s)||!/^https?:$/.test(location.protocol))return;var k=s.length+s.slice(-40);if(OGL[t]===k)return;OGL[t]=k;try{fetch('/api/og',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:t,d:s})}).then(function(r){if(!r.ok)delete OGL[t]}).catch(function(){delete OGL[t]})}catch(e){delete OGL[t]}}
+var OGL={};function pushOg(s,t0){var t=t0||window.__edt||selT();if(!s||!/^data:image\//.test(s)||!/^https?:$/.test(location.protocol))return;var k=s.length+s.slice(-40);if(OGL[t]===k)return;OGL[t]=k;try{fetch('/api/og',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:t,d:s})}).then(function(r){if(!r.ok)delete OGL[t]}).catch(function(){delete OGL[t]})}catch(e){delete OGL[t]}}
 function rGl(){$('gl2').innerHTML=GL.map(function(s,i){return'<div class="th2"><img src="'+s+'"><button data-i="'+i+'">✕</button></div>'}).join('');
  var m=maxG(),full=GL.length>=m;$('gcn').textContent=m===Infinity?'':khn(GL.length)+' / '+khn(m)+' សន្លឹក (អតិបរមា)';
  $('gpl').style.opacity=full?'.45':'';$('gpl').style.pointerEvents=full?'none':'';$('gpf').disabled=full;pushOg(GL[0])}
@@ -188,13 +188,19 @@ function mediaPass(o){
   });
   return Promise.all(jobs).then(function(){return o});
 }
+function cfgMeta(o){var m={tpl:o.tpl};[1,2,3].forEach(function(t){var x=o['t'+t]||{};m['t'+t]={gn:x.gn,bn:x.bn}});return m}
 function kvSave(){
   return mediaPass(cfgObj()).then(function(o){
+    [1,2,3].forEach(function(t){var gl=(o['t'+t]||{}).gl;if(gl&&typeof gl[0]==='string')pushOg(gl[0],t)});   /* រូប preview តំណ = រូបទីមួយនៃកម្រងរូបភាព គ្រប់ម៉ូត */
     var data=JSON.stringify(o);if(data===lastSent)return{same:1,data:data};
-    return api('/api/cfg',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:data}).then(function(r){
+    /* meta តូច (ឈ្មោះកូនប្រុស-ស្រី + ម៉ូត) សម្រាប់ preview តំណ Telegram/Facebook */
+    return api('/api/cfg',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8','x-cfg-meta':encodeURIComponent(JSON.stringify(cfgMeta(o)))},body:data}).then(function(r){
       if(!r.ok){var e=new Error('cfg '+r.status);e.status=r.status;throw e}
       return{data:data,via:'Cloudflare'}});
   });
+}
+function verifyKv(data){
+  return fetch('/api/cfg?_='+Date.now(),{cache:'no-store'}).then(function(x){return x.json()}).then(function(j){return !!(j&&j.ok&&j.data===data)}).catch(function(){return false});
 }
 function bgCloud(){
   clearTimeout(retryT);
@@ -203,11 +209,17 @@ function bgCloud(){
   if(!web&&!rl)return;
   saving=1;dirty=0;setSt('☁ កំពុងរក្សាទុក…');
   var p=web?kvSave().catch(function(e){
-        if(rl&&(e.status===404||e.status===405||e.status===501||e.status===413||e instanceof TypeError))return legacySave();  /* គ្មាន KV → ប្រើ Apps Script */
+        if(rl&&(e.status===404||e.status===405||e.status===501))return legacySave();  /* គ្មាន KV ទាល់តែសោះ → ប្រើ Apps Script (កុំប្រើពេល KV មានទិន្នន័យចាស់ ព្រោះភ្ញៀវនឹងឃើញទិន្នន័យចាស់) */
         throw e}):legacySave();
   p.then(function(r){
-    if(r.same){setSt('✓ បានរក្សាទុករួច (គ្មានការផ្លាស់ប្តូរ)');return}
-    lastSent=r.data;setSt('☁ បានរក្សាទុកលើ Cloud ('+r.via+') ម៉ោង '+hhmm()+' · '+Math.round(r.data.length/1024)+' KB'+(r.via==='Cloudflare'?' · ភ្ញៀវឃើញក្នុង ≤១នាទី':''));
+    if(!r.same)lastSent=r.data;
+    var base='បានរក្សាទុកលើ Cloud ('+(r.via||'Cloudflare')+') ម៉ោង '+hhmm()+' · '+Math.round(r.data.length/1024)+' KB';
+    if(r.via==='Apps Script'){setSt('☁ '+base);return}
+    return verifyKv(r.data).then(function(ok){            /* សួរ server ថាភ្ញៀវនឹងទាញបានទិន្នន័យថ្មីនេះពិតមែនឬទេ */
+      setSt(ok?'☁ ✓ '+base+' · ភ្ញៀវទាញបានទិន្នន័យថ្មីហើយ'
+              :'⚠ '+base+' · ប៉ុន្តែ server មិនទាន់ឲ្យទិន្នន័យថ្មី (រង់ចាំ ≤១នាទី រួចចុច 💾 ម្តងទៀត)');
+      if(!ok)lastSent='';                                 /* ឲ្យការចុច 💾 លើកក្រោយផ្ញើពិតប្រាកដ */
+    });
   }).catch(function(e){
     var m=e&&e.status===401?'លេខសម្ងាត់ Admin មិនត្រឹមត្រូវ':'Cloud មិនទាន់បាន';
     setSt('⚠ '+m+' · នឹងព្យាយាមម្តងទៀតក្នុង ១៥ វិនាទី');
