@@ -6,12 +6,12 @@ function sv(){try{localStorage.setItem(K,JSON.stringify(G));localStorage.setItem
 function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function bu(){return/^https?:$/.test(location.protocol)&&location.origin!=='null'?location.origin+location.pathname:''}
 function enc(s){var b='',i,c;for(i=0;i<s.length;i++){c=s.charCodeAt(i);if(c>=6016&&c<6144)b+=String.fromCharCode(c-6016);else if(c===32)b+='\x80';else b+='\xfe'+String.fromCharCode(c>>8,c&255)}return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
-function scode(g){var s=String(g.id||g.n),a=2166136261,b=5381,i,c;for(i=0;i<s.length;i++){c=s.charCodeAt(i);a=Math.imul(a^c,16777619)>>>0;b=(Math.imul(b,33)+c)>>>0}return(a.toString(36)+b.toString(36)).replace(/[^a-z0-9]/g,'').slice(0,7).padStart(7,'0')}
+function scode(g,t){var s=String(g.id||g.n)+(t&&+t!==1?'|'+t:''),a=2166136261,b=5381,i,c;for(i=0;i<s.length;i++){c=s.charCodeAt(i);a=Math.imul(a^c,16777619)>>>0;b=(Math.imul(b,33)+c)>>>0}return(a.toString(36)+b.toString(36)).replace(/[^a-z0-9]/g,'').slice(0,7).padStart(7,'0')}
 /* តំណខ្លី /i/កូដ ៖ ដំណើរការពេល Cloudflare មាន KV (GUESTS) — បើគ្មាន ប្រើតំណបង្រួម ?n= */
 var KV=0,RG={};
 try{if(/^https?:$/.test(location.protocol))fetch('/api/g?ping=1').then(function(r){return r.json()}).then(function(j){KV=!!(j&&j.kv);render()}).catch(function(){})}catch(e){}
-function reg(g){var c=scode(g),k=c+'|'+g.n+'|'+selT();if(RG[k])return;RG[k]=1;try{fetch('/api/g',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({c:c,n:g.n,t:selT()}),keepalive:true}).then(function(r){if(!r.ok)delete RG[k]}).catch(function(){delete RG[k]})}catch(e){delete RG[k]}}
-function link(g){var b=bu();if(KV&&b){reg(g);return location.origin+'/i/'+scode(g)}return b+(b.indexOf('?')>-1?'&':'?')+'n='+enc(g.n)+'&t='+selT()}
+function reg(g){var c=scode(g,selT()),k=c+'|'+g.n+'|'+selT();if(RG[k])return;RG[k]=1;try{fetch('/api/g',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({c:c,n:g.n,t:selT()}),keepalive:true}).then(function(r){if(!r.ok)delete RG[k]}).catch(function(){delete RG[k]})}catch(e){delete RG[k]}}
+function link(g){var b=bu();if(KV&&b){reg(g);return location.origin+'/i/'+scode(g,selT())}return b+(b.indexOf('?')>-1?'&':'?')+'n='+enc(g.n)+'&t='+selT()}
 function msg(g){return C.msg.replace('{name}',function(){return g.n}).replace('{link}',function(){return link(g)})}
 function toast(m){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(function(){t.style.display='none'},2200)}
 function nameIn(h,n){var j=JSON.stringify(n).replace(/</g,'\\u003c');if(window.__tpl==3){var e=String(n).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');return h.replace('data-k="ភ្ញៀវកិត្តិយស" data-e="Honoured Guest">ភ្ញៀវកិត្តិយស<',function(){return'data-k="'+e+'" data-e="'+e+'">'+e+'<'})}return window.__tpl==2?h.replace('gname:"",',function(){return'gname:'+j+','}):h.replace('guest:"ភ្ញៀវកិត្តិយស",date:',function(){return'guest:'+j+',date:'})}
