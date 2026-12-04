@@ -247,7 +247,7 @@ function canPublish(){      /* config.js → AUTHCFG.admins:["អ៊ីមែល
 var ACC=ld('mt_acc',{}),accBusy=0,accDirty=0,accReady=0,accT=null,accPulling=0;
 function tok(){return lsg('mt_tok')||''}
 function acctOn(){return AUTH_ON&&!!tok()&&/^https?:$/.test(location.protocol)}
-function aapi(path,opt){opt=opt||{};opt.headers=Object.assign({},opt.headers,{'x-mt-token':tok()});return fetch(path,opt)}
+function aapi(path,opt){opt=opt||{};opt.cache='no-store';opt.headers=Object.assign({},opt.headers,{'x-mt-token':tok()});return fetch(path,opt)}
 function hser(k,v){return k==='gl'?JSON.stringify(v):String(v)}
 function hhas(k,v){return k==='gl'?(Array.isArray(v)&&v.length>0):(typeof v==='string'&&v.length>0)}
 function accSave(){try{localStorage.setItem('mt_acc',JSON.stringify(ACC))}catch(e){}}
@@ -291,7 +291,7 @@ function acctPush(){
 function acctPull(){
   if(!acctOn()||accPulling)return Promise.resolve();
   accPulling=1;
-  return aapi('/api/u/index').then(function(r){return r.text().then(function(x){var j=null;try{j=JSON.parse(x)}catch(e){}if(!r.ok||!j){var w=(j&&j.why)||'';throw new Error('u '+r.status+' @'+location.host+(j?(w?' '+w:''):' ឆ្លើយជា HTML មិនមែន JSON → worker មិនដំណើរការលើដូមេននេះ'))}return j})}).then(function(j){
+  return aapi('/api/u/index').then(function(r){return r.text().then(function(x){var j=null;try{j=JSON.parse(x)}catch(e){}if(!r.ok||!j){var w=(j&&j.why)||'';throw new Error('u '+r.status+' @'+location.host+' cf='+(r.headers.get('cf-cache-status')||'-')+' age='+(r.headers.get('age')||'-')+' sw='+((navigator.serviceWorker&&navigator.serviceWorker.controller)?'yes':'no')+(j?(w?' '+w:''):' ឆ្លើយជា HTML មិនមែន JSON'))}return j})}).then(function(j){
     if(!j||!j.ok)throw new Error('u');
     var uid=String(j.uid||''),own=lsg('mt_hv_owner');
     if(own&&own!==uid){[1,2,3].forEach(function(t){HV[t]={};hPut('hv'+t,{})});ACC={};accSave()}   /* គណនីផ្សេង → សម្អាត */
