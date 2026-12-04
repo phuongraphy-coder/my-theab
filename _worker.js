@@ -51,6 +51,28 @@ async function getMeta(env) {
 }
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+
+/* ផ្ទៀងផ្ទាត់ token គណនី តាម Apps Script (action "me") ហើយចងចាំ ៥ នាទីក្នុង KV។ ដាក់ env.AUTH_API បើប្តូរ URL */
+const AUTH_API_DEFAULT = 'https://script.google.com/macros/s/AKfycbxbmFlDWqQNzJLoJUc6ASjLcWo3mWrr49tUA5aMugjE85LQ3oEZAA0qWppXY_EZ90-a/exec';
+async function acctUid(request, env, W) {
+  W = W || {};
+  const tk = request.headers.get('x-mt-token') || '';
+  if (!tk || tk.length > 400) { W.why = 'no_token'; return ''; }
+  const hb = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tk)));
+  const ck = 'tk_' + Array.from(hb.slice(0, 16)).map(b => b.toString(16).padStart(2, '0')).join('');
+  try { const c = await env.GUESTS.get(ck); if (c) return c; } catch (e) {}
+  try {
+    const r = await fetch(env.AUTH_API || AUTH_API_DEFAULT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'me', token: tk }) });
+    const tx = await r.text();
+    let j = null; try { j = JSON.parse(tx); } catch (e) {}
+    if (!j) { W.why = 'authapi_not_json_http' + r.status; return ''; }
+    const id = j.ok && j.user ? String(j.user.id || '') : '';
+    if (id && /^[\w.@-]{1,80}$/.test(id)) { try { await env.GUESTS.put(ck, id, { expirationTtl: 300 }); } catch (e) {} return id; }
+    W.why = 'authapi_' + (j.err || (j.ok ? 'no_user_id' : 'rejected'));
+  } catch (e) { W.why = 'authapi_fetch_failed'; }
+  return '';
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -65,6 +87,48 @@ export default {
       if (env.ADMIN_KEY && request.headers.get('x-admin-key') !== env.ADMIN_KEY) return 401;
       return 0;
     };
+    /* ═══ ទិន្នន័យធ្ងន់តាមគណនី (រូបកម្រង/រូបផ្ទាំង/វីដេអូ/សម្លេង) — /api/u/*
+       ផ្ទៀងផ្ទាត់ token ជាមួយ Apps Script (action "me") រួចរក្សាក្នុង KV តាម user.id → អតិថិជននីមួយៗដាច់ពីគ្នា ═══ */
+    const um = url.pathname.match(/^\/api\/u\/(index|blob\/((?:gl|vp|vd|au|ov)[123]))$/);
+    if (um) {
+      if (!env.GUESTS) return JJ({ ok: 0 }, 501);
+      const org = request.headers.get('origin');
+      if (org && org !== url.origin) return JJ({ ok: 0 }, 403);
+      const W = {}, uid = await acctUid(request, env, W);
+      if (!uid) return JJ({ ok: 0, err: 'auth', why: W.why || '' }, 401);
+      const pre = 'u_' + uid + '_b_';
+      const NOCACHE = { 'cache-control': 'private, no-store' };
+      if (um[1] === 'index') {
+        const idx = {}; let total = 0;
+        try {
+          const l = await env.GUESTS.list({ prefix: pre });
+          for (const k of l.keys) { const m = k.metadata || {}; idx[k.name.slice(pre.length)] = { f: m.f || '', s: m.s || 0, t: m.t || 0 }; total += +m.s || 0; }
+        } catch (e) { return JJ({ ok: 0 }, 500); }
+        return JJ({ ok: 1, uid, idx, total });
+      }
+      const name = um[2], key = pre + name, kind = name.slice(0, 2);
+      if (request.method === 'PUT') {
+        const ct = (request.headers.get('content-type') || '').split(';')[0];
+        const okCt = kind === 'gl' ? ct === 'application/json' : kind === 'vp' ? ct === 'text/plain' : kind === 'au' ? /^audio\/[\w.+-]+$/.test(ct) : /^video\/[\w.+-]+$/.test(ct);
+        if (!okCt) return JJ({ ok: 0 }, 415);
+        const ab = await request.arrayBuffer();
+        if (!ab.byteLength || ab.byteLength > 26000000) return JJ({ ok: 0 }, 413);
+        try {
+          let others = 0; const l = await env.GUESTS.list({ prefix: pre });
+          for (const k of l.keys) if (k.name !== key) others += +(k.metadata || {}).s || 0;
+          if (others + ab.byteLength > 120000000) return JJ({ ok: 0, err: 'quota' }, 413);
+          await env.GUESTS.put(key, ab, { metadata: { ct, f: String(request.headers.get('x-mt-fp') || '').slice(0, 200), s: ab.byteLength, t: Date.now() } });
+          return JJ({ ok: 1 });
+        } catch (e) { return JJ({ ok: 0 }, 500); }
+      }
+      if (request.method === 'GET') {
+        let r = null; try { r = await env.GUESTS.getWithMetadata(key, { type: 'arrayBuffer' }); } catch (e) {}
+        if (!r || !r.value) return new Response('Not found', { status: 404, headers: NOCACHE });
+        return new Response(r.value, { headers: Object.assign({ 'content-type': (r.metadata && r.metadata.ct) || 'application/octet-stream' }, NOCACHE) });
+      }
+      if (request.method === 'DELETE') { try { await env.GUESTS.delete(key); } catch (e) {} return JJ({ ok: 1 }); }
+      return JJ({ ok: 0 }, 405);
+    }
     if (url.pathname === '/api/cfg') {
       if (!env.GUESTS) return JJ({ ok: 0 }, 501);
       if (request.method === 'GET') {
