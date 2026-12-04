@@ -263,7 +263,8 @@ function fromBlob(k,b){
   return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var u=String(r.result);res(k==='vd'?u.split(',')[1]:u)};r.onerror=rej;r.readAsDataURL(b)});
 }
 function acctPush(){
-  if(!acctOn()||!accReady)return;
+  if(!acctOn()){setAcc('⚠ មិនទាន់ login ឬគ្មាន token');return}
+  if(!accReady){setAcc('⏳ រង់ចាំភ្ជាប់គណនី (ទាញពី server មិនទាន់រួច)');return}
   if(accBusy){accDirty=1;return}
   accBusy=1;accDirty=0;
   var jobs=[];
@@ -280,7 +281,7 @@ function acctPush(){
         if(r.ok||r.status===404){delete ACC[id];accSave()}else throw new Error('u '+r.status)})});
     }
   })});
-  if(!jobs.length){accBusy=0;return}
+  if(!jobs.length){accBusy=0;setAcc('👤 គ្មានអ្វីថ្មីត្រូវផ្ញើ · ក្នុងឧបករណ៍៖ '+[1,2,3].map(function(t){return Object.keys(HV[t]||{}).join('+')||'-'}).join(' | ')+' · server៖ '+(window.__idxn||'គ្មាន'));return}
   setAcc('👤 កំពុងភ្ជាប់រូប/វីដេអូ/សម្លេងទៅគណនី…');
   var p=Promise.resolve();jobs.forEach(function(j){p=p.then(j)});
   p.then(function(){setAcc('👤 រូប/វីដេអូ/សម្លេង បានភ្ជាប់ទៅគណនីរួចរាល់')},
@@ -290,12 +291,12 @@ function acctPush(){
 function acctPull(){
   if(!acctOn()||accPulling)return Promise.resolve();
   accPulling=1;
-  return aapi('/api/u/index').then(function(r){if(!r.ok)return r.text().then(function(x){var w='';try{w=JSON.parse(x).why||''}catch(e){}throw new Error('u '+r.status+(w?' '+w:''))});return r.json()}).then(function(j){
+  return aapi('/api/u/index').then(function(r){return r.text().then(function(x){var j=null;try{j=JSON.parse(x)}catch(e){}if(!r.ok||!j){var w=(j&&j.why)||'';throw new Error('u '+r.status+' @'+location.host+(j?(w?' '+w:''):' ឆ្លើយជា HTML មិនមែន JSON → worker មិនដំណើរការលើដូមេននេះ'))}return j})}).then(function(j){
     if(!j||!j.ok)throw new Error('u');
     var uid=String(j.uid||''),own=lsg('mt_hv_owner');
     if(own&&own!==uid){[1,2,3].forEach(function(t){HV[t]={};hPut('hv'+t,{})});ACC={};accSave()}   /* គណនីផ្សេង → សម្អាត */
     try{localStorage.setItem('mt_hv_owner',uid)}catch(e){}
-    var idx=j.idx||{},jobs=[],touched={},RX=/^(gl|vp|vd|au|ov)([123])$/;
+    var idx=j.idx||{};window.__idxn=Object.keys(idx).join(',');var jobs=[],touched={},RX=/^(gl|vp|vd|au|ov)([123])$/;
     Object.keys(idx).forEach(function(name){
       var m=RX.exec(name);if(!m)return;
       var k=m[1],t=+m[2],v=(HV[t]||{})[k],rf=(idx[name]||{}).f,lf=hhas(k,v)?fp(hser(k,v)):null;
@@ -314,7 +315,7 @@ function acctPull(){
       Object.keys(touched).forEach(function(t){hPut('hv'+t,HV[t])});accSave();
       var e=window.__edt;if(e&&touched[e]){Object.keys(HVK).forEach(function(k){if(HV[e]&&(k in HV[e]))OV[k]=HV[e][k];else delete OV[k]});try{pvUpdate()}catch(x){}}
       return Object.keys(touched).length});
-  }).then(function(n){accPulling=0;accReady=1;if(n)toast('👤 បានទាញរូប/វីដេអូ/សម្លេងពីគណនី');acctPush()},
+  }).then(function(n){accPulling=0;accReady=1;if(n)toast('👤 បានទាញរូប/វីដេអូ/សម្លេងពីគណនី');setAcc('👤 ភ្ជាប់គណនីបាន · server មាន៖ '+(window.__idxn||'គ្មានអ្វីសោះ'));acctPush()},
           function(e){accPulling=0;accReady=0;if(!window.__apt){window.__apt=1;toast('⚠ ទាញរូប/វីដេអូពីគណនីមិនបាន ('+((e&&e.message)||'')+')')}setAcc('⚠ មិនអាចទាញទិន្នន័យធ្ងន់ពីគណនី ('+((e&&e.message)||'')+') នឹងព្យាយាមម្តងទៀត');setTimeout(acctPull,30000)});
 }
 window.addEventListener('mt-login',function(){acctPull()});
