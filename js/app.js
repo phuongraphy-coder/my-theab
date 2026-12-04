@@ -251,7 +251,7 @@ function aapi(path,opt){opt=opt||{};opt.cache='no-store';opt.headers=Object.assi
 function hser(k,v){return k==='gl'?JSON.stringify(v):String(v)}
 function hhas(k,v){return k==='gl'?(Array.isArray(v)&&v.length>0):(typeof v==='string'&&v.length>0)}
 function accSave(){try{localStorage.setItem('mt_acc',JSON.stringify(ACC))}catch(e){}}
-function setAcc(m){var e=$('svacc');if(!e){var p=$('svt');if(!p||!p.parentNode)return;e=document.createElement('div');e.id='svacc';e.style.cssText='font-size:12px;opacity:.85';p.parentNode.appendChild(e)}e.textContent=m}
+function setAcc(m){var e=$('svacc');if(!e){var p=$('svt');if(!p||!p.parentNode)return;e=document.createElement('div');e.id='svacc';e.style.cssText='font-size:12px;opacity:.85';p.parentNode.appendChild(e)}var w=String(m).charAt(0)==='⚠';e.textContent=w?m:'';e.style.display=w?'':'none'}
 function toBlob(k,s){
   if(k==='gl')return Promise.resolve(new Blob([s],{type:'application/json'}));
   if(k==='vp')return Promise.resolve(new Blob([s],{type:'text/plain'}));
