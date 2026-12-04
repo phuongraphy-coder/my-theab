@@ -71,9 +71,14 @@ var HDB=null,HT={};
 function idb(){return HDB||(HDB=new Promise(function(r,j){var q=indexedDB.open('mt',1);q.onupgradeneeded=function(){q.result.createObjectStore('h')};q.onsuccess=function(){r(q.result)};q.onerror=function(){HDB=null;j(q.error)}}))}
 function hPut(k,v){return idb().then(function(d){return new Promise(function(r){var x=d.transaction('h','readwrite');x.objectStore('h').put(v,k);x.oncomplete=r;x.onerror=r})}).catch(function(){})}
 function hGet(k){return idb().then(function(d){return new Promise(function(r){var q=d.transaction('h').objectStore('h').get(k);q.onsuccess=function(){r(q.result)};q.onerror=function(){r(null)}})}).catch(function(){return null})}
-function hSave(t,h){clearTimeout(HT[t]);HT[t]=setTimeout(function(){hPut('hv'+t,h)},800)}
-function svOv(){var t=window.__edt||selT(),s={},h={};for(var k in OV){if(HVK[k])h[k]=OV[k];else s[k]=OV[k]}HV[t]=h;hSave(t,h);try{localStorage.setItem('mt_ovr_'+t,JSON.stringify(s))}catch(e){}}
-[1,2,3].forEach(function(t){hGet('hv'+t).then(function(v){if(v&&typeof v==='object'&&!Object.keys(HV[t]||{}).length)HV[t]=v})});
+function hSave(t,h){if(AUTH_ON&&lsg('mt_owner')&&!lsg('mt_hv_owner')){try{localStorage.setItem('mt_hv_owner',lsg('mt_owner'))}catch(e){}}clearTimeout(HT[t]);HT[t]=setTimeout(function(){hPut('hv'+t,h)},800)}
+function svOv(){var t=window.__edt||selT(),s={},h={};for(var k in OV){if(HVK[k])h[k]=OV[k];else s[k]=OV[k]}HV[t]=h;hSave(t,h);clearTimeout(accT);accT=setTimeout(function(){acctPush()},4000);try{localStorage.setItem('mt_ovr_'+t,JSON.stringify(s))}catch(e){}}
+var AUTH_ON=!!((window.AUTHCFG||{}).api);
+function lsg(k){try{return localStorage.getItem(k)}catch(e){return null}}
+/* ពេលមានប្រព័ន្ធគណនី៖ ស្តារទិន្នន័យធ្ងន់ពីឧបករណ៍ តែបើជារបស់គណនីដែលកំពុងចូលប៉ុណ្ណោះ (កុំលេចធ្លាយរវាងអតិថិជន) */
+var HV_OK=!AUTH_ON||(!!lsg('mt_owner')&&lsg('mt_owner')===lsg('mt_hv_owner'));
+if(HV_OK)[1,2,3].forEach(function(t){hGet('hv'+t).then(function(v){if(v&&typeof v==='object'&&!Object.keys(HV[t]||{}).length)HV[t]=v})});
+else if(AUTH_ON)[1,2,3].forEach(function(t){hPut('hv'+t,{})});
 function pvUpdate(){clearTimeout(pt);pt=setTimeout(function(){$('pvf').srcdoc=invHTML()},500)}
 function curLogo(){var h=invRaw();if(window.__tpl==3){var lm=h.match(/--tt:url\(([^)]*)\)/);return lm?lm[1]:''}var q=h.indexOf('<img class="logo" src="');if(q<0)return'';var a=q+23;return h.slice(a,h.indexOf('"',a))}
 function showPh(p){if(p){$('phi').src=p;$('phi').classList.remove('hide')}}
@@ -93,7 +98,7 @@ function ogGal(){var h=invRaw(),i=h.indexOf('var G=['),e=h.indexOf('];',i);try{r
 function srcOf(id){var h=invRaw(),q=h.indexOf('id="'+id+'"'),a=h.indexOf('src="',q)+5;return h.slice(a,h.indexOf('"',a))}
 function maxG(){return window.__edt==2?6:Infinity}
 function khn(n){return String(n).replace(/[0-9]/g,function(d){return"០១២៣៤៥៦៧៨៩".charAt(d)})}
-var OGL={};function pushOg(s,t0){var t=t0||window.__edt||selT();if(!s||!/^data:image\//.test(s)||!/^https?:$/.test(location.protocol))return;var k=s.length+s.slice(-40);if(OGL[t]===k)return;OGL[t]=k;try{fetch('/api/og',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:t,d:s})}).then(function(r){if(!r.ok)delete OGL[t]}).catch(function(){delete OGL[t]})}catch(e){delete OGL[t]}}
+var OGL={};function pushOg(s,t0){if(!canPublish())return;var t=t0||window.__edt||selT();if(!s||!/^data:image\//.test(s)||!/^https?:$/.test(location.protocol))return;var k=s.length+s.slice(-40);if(OGL[t]===k)return;OGL[t]=k;try{fetch('/api/og',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:t,d:s})}).then(function(r){if(!r.ok)delete OGL[t]}).catch(function(){delete OGL[t]})}catch(e){delete OGL[t]}}
 function rGl(){$('gl2').innerHTML=GL.map(function(s,i){return'<div class="th2"><img src="'+s+'"><button data-i="'+i+'">✕</button></div>'}).join('');
  var m=maxG(),full=GL.length>=m;$('gcn').textContent=m===Infinity?'':khn(GL.length)+' / '+khn(m)+' សន្លឹក (អតិបរមា)';
  $('gpl').style.opacity=full?'.45':'';$('gpl').style.pointerEvents=full?'none':'';$('gpf').disabled=full;pushOg(GL[0])}
@@ -204,6 +209,7 @@ function verifyKv(data){
 }
 function bgCloud(){
   clearTimeout(retryT);
+  if(!canPublish()){setSt('👤 រក្សាទុកក្នុងគណនីរួចរាល់');return}
   if(saving){dirty=1;return}
   var web=/^https?:$/.test(location.protocol),rl=(window.TGCFG||{}).relay;
   if(!web&&!rl)return;
@@ -233,6 +239,86 @@ $('svbtn').onclick=function(){
   toast('✓ រក្សាទុករួចរាល់');
   bgCloud();                                            /* Cloud នៅផ្ទៃខាងក្រោយ */
 };
+/* ═══ ភ្ជាប់ទិន្នន័យធ្ងន់ (រូប/សម្លេង/វីដេអូ) ទៅគណនី — ដាច់ពីអតិថិជនម្នាក់ៗ ═══ */
+function canPublish(){      /* config.js → AUTHCFG.admins:["អ៊ីមែលអ្នក"] ; ទុកទទេ = ដូចមុន (គ្រប់គ្នាអាចបង្ហាញ) */
+  var ad=(window.AUTHCFG||{}).admins;if(!ad||!ad.length)return true;
+  var u=window.MT_USER;return !!(u&&ad.map(function(x){return String(x).toLowerCase()}).indexOf(String(u.email||'').toLowerCase())>-1);
+}
+var ACC=ld('mt_acc',{}),accBusy=0,accDirty=0,accReady=0,accT=null,accPulling=0;
+function tok(){return lsg('mt_tok')||''}
+function acctOn(){return AUTH_ON&&!!tok()&&/^https?:$/.test(location.protocol)}
+function aapi(path,opt){opt=opt||{};opt.headers=Object.assign({},opt.headers,{'x-mt-token':tok()});return fetch(path,opt)}
+function hser(k,v){return k==='gl'?JSON.stringify(v):String(v)}
+function hhas(k,v){return k==='gl'?(Array.isArray(v)&&v.length>0):(typeof v==='string'&&v.length>0)}
+function accSave(){try{localStorage.setItem('mt_acc',JSON.stringify(ACC))}catch(e){}}
+function setAcc(m){var e=$('svacc');if(!e){var p=$('svt');if(!p||!p.parentNode)return;e=document.createElement('div');e.id='svacc';e.style.cssText='font-size:12px;opacity:.85';p.parentNode.appendChild(e)}e.textContent=m}
+function toBlob(k,s){
+  if(k==='gl')return Promise.resolve(new Blob([s],{type:'application/json'}));
+  if(k==='vp')return Promise.resolve(new Blob([s],{type:'text/plain'}));
+  return fetch(k==='vd'?'data:video/mp4;base64,'+s:s).then(function(r){return r.blob()});
+}
+function fromBlob(k,b){
+  if(k==='gl')return b.text().then(function(x){return JSON.parse(x)});
+  if(k==='vp')return b.text();
+  return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var u=String(r.result);res(k==='vd'?u.split(',')[1]:u)};r.onerror=rej;r.readAsDataURL(b)});
+}
+function acctPush(){
+  if(!acctOn()||!accReady)return;
+  if(accBusy){accDirty=1;return}
+  accBusy=1;accDirty=0;
+  var jobs=[];
+  [1,2,3].forEach(function(t){Object.keys(HVK).forEach(function(k){
+    var id=k+t,v=(HV[t]||{})[k];
+    if(hhas(k,v)){
+      var s=hser(k,v),f=fp(s);if(ACC[id]&&ACC[id].f===f)return;
+      jobs.push(function(){return toBlob(k,s).then(function(b){
+        var ct=(b.type||'').split(';')[0]||(k==='gl'?'application/json':k==='vp'?'text/plain':k==='au'?'audio/mpeg':'video/mp4');
+        return aapi('/api/u/blob/'+id,{method:'PUT',headers:{'Content-Type':ct,'x-mt-fp':f},body:b}).then(function(r){
+          if(!r.ok)throw new Error('u '+r.status);ACC[id]={f:f};accSave()})})});
+    }else if(ACC[id]){
+      jobs.push(function(){return aapi('/api/u/blob/'+id,{method:'DELETE'}).then(function(r){
+        if(r.ok||r.status===404){delete ACC[id];accSave()}else throw new Error('u '+r.status)})});
+    }
+  })});
+  if(!jobs.length){accBusy=0;return}
+  setAcc('👤 កំពុងភ្ជាប់រូប/វីដេអូ/សម្លេងទៅគណនី…');
+  var p=Promise.resolve();jobs.forEach(function(j){p=p.then(j)});
+  p.then(function(){setAcc('👤 រូប/វីដេអូ/សម្លេង បានភ្ជាប់ទៅគណនីរួចរាល់')},
+         function(e){setAcc('⚠ ភ្ជាប់រូប/វីដេអូទៅគណនីមិនបាន ('+((e&&e.message)||'')+') នឹងព្យាយាមម្តងទៀត');clearTimeout(accT);accT=setTimeout(function(){acctPush()},20000)})
+   .then(function(){accBusy=0;if(accDirty)acctPush()});
+}
+function acctPull(){
+  if(!acctOn()||accPulling)return Promise.resolve();
+  accPulling=1;
+  return aapi('/api/u/index').then(function(r){if(!r.ok)throw new Error('u '+r.status);return r.json()}).then(function(j){
+    if(!j||!j.ok)throw new Error('u');
+    var uid=String(j.uid||''),own=lsg('mt_hv_owner');
+    if(own&&own!==uid){[1,2,3].forEach(function(t){HV[t]={};hPut('hv'+t,{})});ACC={};accSave()}   /* គណនីផ្សេង → សម្អាត */
+    try{localStorage.setItem('mt_hv_owner',uid)}catch(e){}
+    var idx=j.idx||{},jobs=[],touched={},RX=/^(gl|vp|vd|au|ov)([123])$/;
+    Object.keys(idx).forEach(function(name){
+      var m=RX.exec(name);if(!m)return;
+      var k=m[1],t=+m[2],v=(HV[t]||{})[k],rf=(idx[name]||{}).f,lf=hhas(k,v)?fp(hser(k,v)):null;
+      if(lf===rf){ACC[name]={f:rf};return}
+      if(lf===null||(ACC[name]&&ACC[name].f===lf)){     /* មិនមានក្នុងឧបករណ៍ ឬមិនទាន់កែ → យកពីគណនី */
+        jobs.push(function(){return aapi('/api/u/blob/'+name).then(function(r){if(!r.ok)throw new Error('u '+r.status);return r.blob()})
+          .then(function(b){return fromBlob(k,b)}).then(function(val){HV[t]=HV[t]||{};HV[t][k]=val;touched[t]=1;ACC[name]={f:rf}})});
+      }
+    });
+    Object.keys(ACC).forEach(function(name){
+      if(idx[name])return;var m=RX.exec(name);if(m){var k=m[1],t=+m[2],v=(HV[t]||{})[k];
+        if(hhas(k,v)&&fp(hser(k,v))===ACC[name].f){delete HV[t][k];touched[t]=1}}   /* ត្រូវបានលុបនៅឧបករណ៍ផ្សេង */
+      delete ACC[name]});
+    var p=Promise.resolve();jobs.forEach(function(x){p=p.then(x)});
+    return p.then(function(){
+      Object.keys(touched).forEach(function(t){hPut('hv'+t,HV[t])});accSave();
+      var e=window.__edt;if(e&&touched[e]){Object.keys(HVK).forEach(function(k){if(HV[e]&&(k in HV[e]))OV[k]=HV[e][k];else delete OV[k]});try{pvUpdate()}catch(x){}}
+      return Object.keys(touched).length});
+  }).then(function(n){accPulling=0;accReady=1;if(n)toast('👤 បានទាញរូប/វីដេអូ/សម្លេងពីគណនី');acctPush()},
+          function(e){accPulling=0;accReady=0;setAcc('⚠ មិនអាចទាញទិន្នន័យធ្ងន់ពីគណនី ('+((e&&e.message)||'')+') នឹងព្យាយាមម្តងទៀត');setTimeout(acctPull,30000)});
+}
+window.addEventListener('mt-login',function(){acctPull()});
+if(acctOn())acctPull();
 $('bkt').onclick=function(){tab(0);$('thf').srcdoc=invHTML(1);$('thf2').srcdoc=invHTML(2);$('thf3').srcdoc=invHTML(3)};
 var _le=loadEd;loadEd=function(){_le.apply(this,arguments);loadPh();loadHr();render();document.querySelectorAll('.t1o').forEach(function(n){n.inert=window.__tpl==2})};
 $('thf').srcdoc=invHTML(1);$('thf2').srcdoc=invHTML(2);$('thf3').srcdoc=invHTML(3);
