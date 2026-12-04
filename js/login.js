@@ -40,14 +40,14 @@ function syncStart(u){UID=String(u.id||'');return call('load',{token:tk()}).then
  if(own===UID){if(srv&&Number(r.updated)>Number(lget('mt_sync_at')||0)&&lget('mt_dirty')!=='1')useS=true}
  else if(srv){useS=(own||!hasLocal())?true:confirm('ទិន្នន័យក្នុងគណនី និងក្នុង browser នេះផ្សេងគ្នា។\nOK = ប្រើទិន្នន័យពីគណនី\nCancel = រក្សាទិន្នន័យក្នុង browser នេះ (ជំនួសទិន្នន័យក្នុងគណនី)')}
  else if(own)clr=true;
- ls('mt_owner',UID);
+ if(!own&&!useS)ls('mt_hv_owner',UID);ls('mt_owner',UID);
  if(useS){apply(srv);ls('mt_sync_at',String(r.updated));lr('mt_dirty');LOADED=1;return{reload:true}}
  if(clr){SY.forEach(lr);lr('mt_dirty');ls('mt_sync_at','0');LOADED=1;return{reload:true}}
  LOADED=1;if(lget('mt_dirty')==='1'||(!srv&&hasLocal())||(srv&&own!==UID))mark();return{}})}
 function setUser(u){box.innerHTML='<div class="ac"><div class="s" style="margin:40px 0">កំពុងរៀបចំទិន្នន័យរបស់អ្នក...</div></div>';box.classList.remove('hide');
  syncStart(u).then(function(x){if(x.reload){location.reload();return}
   if(x.fail){if(x.fail==='bad_cred'){stk('');view('login');return}box.innerHTML='<div class="ac"><img src="'+LG+'" alt=""><div class="aerr" id="aerr"></div><button class="ab rd" id="bretry" type="button">ព្យាយាមម្តងទៀត</button></div>';err(x.fail);$('bretry').onclick=function(){setUser(u)};return}
-  showUser(u)})}
+  showUser(u);try{window.dispatchEvent(new Event('mt-login'))}catch(e){}})}
 function logout(){var go=function(){call('logout',{token:tk()}).then(function(){SY.forEach(lr);lr('mt_owner');lr('mt_sync_at');lr('mt_dirty');stk('');location.reload()})};
  if(DIRTY||lget('mt_dirty')==='1'){push().then(function(ok){if(ok||confirm('មិនអាចរក្សាទុកទិន្នន័យថ្មីៗបានទេ។ ចាកចេញនឹងបាត់ទិន្នន័យទាំងនោះ។ បន្ត?'))go()})}else go()}
 document.addEventListener('visibilitychange',function(){if(document.hidden&&DIRTY)push()});
