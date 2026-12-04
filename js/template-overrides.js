@@ -42,6 +42,19 @@ function applyOVR(h,o){if(window.__tpl==3){o=o||{};var rp=function(a,b){if(a&&b)
   if(o.cb&&hx6.test(o.cb)){var BL=mx(o.cb,.35,1),BL2=mx(o.cb,.15,1),BD=mx(o.cb,.15,0);x2='.btn{background:linear-gradient(180deg,'+BL+','+BD+')}.btn::before,#open::before{background:linear-gradient(180deg,'+BL2+','+o.cb+')}#agenda .agtabs button.on{background:linear-gradient(180deg,'+BL+','+BD+')}'}
   if(x1||x2){var h2=h.indexOf('</head>');if(h2>=0)h=h.slice(0,h2)+'<style id="ovt1">'+x1+x2+'</style>'+h.slice(h2)}}
  return h}
+/* ═══ បិទ/បើក «កម្រងវីដេអូ» (OV.vh='1' = បិទ) — ម៉ូត Premium (1) និង Royal (3) ដែលមានផ្នែកវីដេអូ ═══ */
+var _applyVH=applyOVR;
+applyOVR=function(h,o){
+  var r=_applyVH(h,o);
+  if(o&&o.vh==='1'&&window.__tpl!=2){
+    /* Premium៖ រក្សាផ្នែកជាកម្ពស់ ០ (កុំឲ្យ script ឬ nav ដំណើរការខុស) · Royal៖ លាក់ក្បាល+វីដេអូ+ប៊ូតុង nav */
+    var css=window.__tpl==3
+      ?'#vgh,#vgh+.orn,#vgh+.orn+.vgal,#vgh+.orn+.vgal+.rgd,button[data-go="vgh"]{display:none!important}'
+      :'#videos{height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important;visibility:hidden!important}nav a[href="#videos"]{display:none!important}';
+    var i=r.indexOf('</head>');if(i>=0)r=r.slice(0,i)+'<style id="ovvh">'+css+'</style>'+r.slice(i);
+  }
+  return r;
+};
 var GMCSS='html body .gcw{align-self:stretch;width:auto;margin:12px -26px 0;position:relative;overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none}html body .gal{position:relative;display:block;width:100%;aspect-ratio:600/585;margin:0;padding:0;gap:0;perspective:1100px;overflow:visible}html body .gal>.ph,html body .gal>.ph:nth-child(3n+1),html body .gal>.ph:last-child:nth-child(3n+2){position:absolute;left:18%;top:2%;width:64%;height:94%;aspect-ratio:auto;grid-column:auto;border-radius:22px;box-shadow:0 14px 34px #5a2a3a47;background-size:cover;background-position:center;cursor:pointer;transition:transform .55s cubic-bezier(.22,.8,.3,1),opacity .4s,filter .4s;will-change:transform,opacity;-webkit-tap-highlight-color:transparent}html body .gcw .gcb{position:absolute;top:50%;width:48px;height:48px;margin:-24px 0 0;padding:0 0 3px;border:0;border-radius:50%;background:rgba(30,30,30,.45);color:#fff;font:400 30px/1 system-ui,sans-serif;display:grid;place-items:center;cursor:pointer;z-index:9;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);-webkit-tap-highlight-color:transparent}html body .gcw .gcb.p{left:calc(18% + 13px)}html body .gcw .gcb.n{right:calc(18% + 13px)}html body .gcw .gcb.x{top:auto;margin:0;bottom:calc(4% + 12px);right:calc(18% + 12px);width:36px;height:36px;padding:0;font-size:18px}html body .gcc{text-align:center;margin:4px 0 2px;font:600 .95rem "Battambang",serif;letter-spacing:.08em;color:var(--ruby,#8c1d3a)}';
 function gmInit(){var g=document.getElementById('gal');if(!g)return;var ph=[].slice.call(g.children),n=ph.length;if(n<2)return;
 var w=document.createElement('div');w.className='gcw';g.parentNode.insertBefore(w,g);w.appendChild(g);
@@ -90,3 +103,22 @@ if(window.fetch){
  getCfg().then(function(d){if(d){var c=norm(JSON.parse(d));if(c){window.OVR=c;try{localStorage.setItem('mt_cloud',d)}catch(e){}return}}throw 0}).catch(function(){fromCache()}).then(function(){clearTimeout(timer);draw()})
 }else draw();
 })();
+
+/* ═══ ប៊ូតុងបិទ/បើក «កម្រងវីដេអូ» ក្នុង Editor ═══ */
+document.addEventListener('DOMContentLoaded',function(){try{
+  var im=document.getElementById('vpv');if(!im||window.__inv||document.getElementById('vhc'))return;
+  var c=im;while(c&&!(c.classList&&c.classList.contains('cd')))c=c.parentNode;if(!c)return;
+  var h4=c.querySelector('h4');if(!h4)return;
+  var st=document.createElement('style');
+  st.textContent='.vsw{display:inline-flex;align-items:center;gap:8px;margin-left:auto;font-size:12px;font-weight:600;cursor:pointer;user-select:none;position:relative}.vsw input{position:absolute;opacity:0;width:1px;height:1px}.vsw i{width:38px;height:22px;border-radius:99px;background:#cdbfae;position:relative;transition:background .2s;flex:none}.vsw i:after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:left .2s}.vsw input:checked+i{background:#a0643c}.vsw input:checked+i:after{left:18px}.vsw input:focus-visible+i{outline:2px solid #a0643c;outline-offset:2px}.cd.vhid>*:not(h4){opacity:.45}';
+  document.head.appendChild(st);
+  h4.style.display='flex';h4.style.alignItems='center';h4.style.justifyContent='space-between';
+  var l=document.createElement('label');l.className='vsw';l.innerHTML='<span id="vst"></span><input type="checkbox" id="vhc" role="switch" aria-label="បិទ/បើកកម្រងវីដេអូ"><i></i>';
+  h4.appendChild(l);
+  var cb=document.getElementById('vhc'),tx=document.getElementById('vst');
+  function hidden(){var O=window.OV||{},v=O.vh!==undefined?O.vh:((BT()||{}).vh||'0');return v==='1'}
+  function sync(){var hd=hidden();cb.checked=!hd;tx.textContent=hd?'បិទ':'បើក';c.classList.toggle('vhid',hd)}
+  cb.onchange=function(){if(!window.OV)return;window.OV.vh=cb.checked?'0':'1';if(window.svOv)window.svOv();if(window.pvUpdate)window.pvUpdate();sync()};
+  var le=window.loadEd;if(typeof le==='function')window.loadEd=function(){var r=le.apply(this,arguments);sync();return r};
+  sync();
+}catch(e){}});
