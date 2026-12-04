@@ -112,12 +112,12 @@ $('gpf').onchange=function(){var fs=Array.prototype.slice.call(this.files),room=
  if(fs.length>room){toast('ដាក់បានអតិបរមា '+khn(maxG())+' សន្លឹក — បានយកតែ '+khn(room)+' សន្លឹកដំបូង');fs=fs.slice(0,room)}
  var n=fs.length;if(!n)return;fs.forEach(function(f){pic(f,900,'image/jpeg',function(d){if(GL.length<maxG())GL.push(d);if(--n===0){OV.gl=GL.slice();svOv();rGl();pvUpdate()}})})};
 [['qkf','qk','qkp'],['quf','qu','qup']].forEach(function(x){$(x[0]).onchange=function(){var f=this.files[0];if(f)pic(f,700,'image/png',function(d){OV[x[1]]=d;svOv();$(x[2]).src=d;pvUpdate()})}});
-$('ovf').onchange=function(){var f=this.files[0];if(!f)return;if(f.size>25e6){toast('វីដេអូធំពេក (មិនលើស 25MB)');return}var r=new FileReader();r.onload=function(){OV.ov=r.result;$('ovn').textContent=f.name;svOv();pvUpdate();toast('បានផ្ទុកវីដេអូ')};r.readAsDataURL(f)};$('vf').onchange=function(){var f=this.files[0];if(!f)return;if(f.size>25e6){toast('វីដេអូធំពេក (មិនលើស 25MB)');return}var r=new FileReader();r.onload=function(){OV.vd=r.result.split(',')[1];delete OV.vp;$('vn').textContent=f.name;pvUpdate();var v=document.createElement('video');v.muted=true;v.onloadeddata=function(){v.currentTime=Math.min(1,(v.duration||2)/2)};v.onseeked=function(){var c=document.createElement('canvas'),w=Math.min(480,v.videoWidth);c.width=w;c.height=Math.round(v.videoHeight*w/v.videoWidth);c.getContext('2d').drawImage(v,0,0,c.width,c.height);OV.vp=c.toDataURL('image/jpeg',.7);pvUpdate();loadVp();toast('បានផ្ទុកវីដេអូ')};v.src=URL.createObjectURL(f)};r.readAsDataURL(f)};
+$('ovf').onchange=function(){var f=this.files[0];if(!f)return;if(f.size>25e6){toast('វីដេអូធំពេក (មិនលើស 25MB)');return}var r=new FileReader();r.onload=function(){OV.ov=r.result;$('ovn').textContent=f.name;svOv();pvUpdate();toast('បានផ្ទុកវីដេអូ')};r.readAsDataURL(f)};$('vf').onchange=function(){var f=this.files[0];if(!f)return;if(f.size>25e6){toast('វីដេអូធំពេក (មិនលើស 25MB)');return}var r=new FileReader();r.onload=function(){OV.vd=r.result.split(',')[1];delete OV.vp;svOv();$('vn').textContent=f.name;pvUpdate();var v=document.createElement('video');v.muted=true;v.onloadeddata=function(){v.currentTime=Math.min(1,(v.duration||2)/2)};v.onseeked=function(){var c=document.createElement('canvas'),w=Math.min(480,v.videoWidth);c.width=w;c.height=Math.round(v.videoHeight*w/v.videoWidth);c.getContext('2d').drawImage(v,0,0,c.width,c.height);OV.vp=c.toDataURL('image/jpeg',.7);svOv();pvUpdate();loadVp();toast('បានផ្ទុកវីដេអូ')};v.src=URL.createObjectURL(f)};r.readAsDataURL(f)};
 function phOrig(k){var h=invRaw(),m=k==='pg'?'.ph.a{left:0;top:0;height:310px;background-image:url(':'.ph.b{right:0;top:105px;height:310px;background-image:url(',q=h.indexOf(m);if(q<0)return'';var a=q+m.length;return h.slice(a,h.indexOf(')',a))}
 function rawAfter(m,att){var h=invRaw(),q=h.indexOf(m);if(q<0)return'';var a=h.indexOf(att,q)+att.length;return h.slice(a,h.indexOf(att==='poster="'?'"':')',a))}
 function auOrig(){var h=invRaw(),q=h.indexOf('<audio id="bgm" src="');if(q<0)return'';var a=q+21;return h.slice(a,h.indexOf('"',a))}
 function loadAu(){var b=BT(),p=$('aup');if(!p)return;p.pause();p.src=OV.au||b.au||auOrig();$('an').textContent=(OV.au||b.au)?($('an').dataset.n||'បទដែលបានជ្រើស'):'បទបច្ចុប្បន្ន (បទដើម)'}
-$('af').onchange=function(){var f=this.files[0];if(!f)return;if(f.size>15e6){toast('បទចម្រៀងធំពេក (មិនលើស 15MB)');return}var r=new FileReader();r.onload=function(){var d=r.result;if(!/^data:audio\//.test(d))d='data:audio/mpeg;base64,'+d.split(',')[1];OV.au=d;$('an').dataset.n=f.name;loadAu();pvUpdate();toast('បានផ្ទុកបទចម្រៀង។ សូមចុចទាញយក ដើម្បីរក្សាទុកក្នុងឯកសារ')};r.onerror=function(){toast('អានឯកសារមិនបាន')};r.readAsDataURL(f);this.value=''};
+$('af').onchange=function(){var f=this.files[0];if(!f)return;if(f.size>15e6){toast('បទចម្រៀងធំពេក (មិនលើស 15MB)');return}var r=new FileReader();r.onload=function(){var d=r.result;if(!/^data:audio\//.test(d))d='data:audio/mpeg;base64,'+d.split(',')[1];OV.au=d;svOv();$('an').dataset.n=f.name;loadAu();pvUpdate();toast('បានផ្ទុកបទចម្រៀង។ សូមចុចទាញយក ដើម្បីរក្សាទុកក្នុងឯកសារ')};r.onerror=function(){toast('អានឯកសារមិនបាន')};r.readAsDataURL(f);this.value=''};
 $('ar').onclick=function(){delete OV.au;var b=BT();delete b.au;svOv();$('an').dataset.n='';loadAu();pvUpdate();toast('ប្រើបទដើមវិញ')};
 function loadVp(){var b=BT();$('vpv').src=OV.vp||b.vp||rawAfter('<video id="vid"','poster="')}
 function loadBg(){var b=BT();$('bgp').src=OV.bg||b.bg||rawAfter('--bgimg:url(','--bgimg:url(')}
@@ -290,7 +290,7 @@ function acctPush(){
 function acctPull(){
   if(!acctOn()||accPulling)return Promise.resolve();
   accPulling=1;
-  return aapi('/api/u/index').then(function(r){if(!r.ok)throw new Error('u '+r.status);return r.json()}).then(function(j){
+  return aapi('/api/u/index').then(function(r){if(!r.ok)return r.text().then(function(x){var w='';try{w=JSON.parse(x).why||''}catch(e){}throw new Error('u '+r.status+(w?' '+w:''))});return r.json()}).then(function(j){
     if(!j||!j.ok)throw new Error('u');
     var uid=String(j.uid||''),own=lsg('mt_hv_owner');
     if(own&&own!==uid){[1,2,3].forEach(function(t){HV[t]={};hPut('hv'+t,{})});ACC={};accSave()}   /* គណនីផ្សេង → សម្អាត */
@@ -315,7 +315,7 @@ function acctPull(){
       var e=window.__edt;if(e&&touched[e]){Object.keys(HVK).forEach(function(k){if(HV[e]&&(k in HV[e]))OV[k]=HV[e][k];else delete OV[k]});try{pvUpdate()}catch(x){}}
       return Object.keys(touched).length});
   }).then(function(n){accPulling=0;accReady=1;if(n)toast('👤 បានទាញរូប/វីដេអូ/សម្លេងពីគណនី');acctPush()},
-          function(e){accPulling=0;accReady=0;setAcc('⚠ មិនអាចទាញទិន្នន័យធ្ងន់ពីគណនី ('+((e&&e.message)||'')+') នឹងព្យាយាមម្តងទៀត');setTimeout(acctPull,30000)});
+          function(e){accPulling=0;accReady=0;if(!window.__apt){window.__apt=1;toast('⚠ ទាញរូប/វីដេអូពីគណនីមិនបាន ('+((e&&e.message)||'')+')')}setAcc('⚠ មិនអាចទាញទិន្នន័យធ្ងន់ពីគណនី ('+((e&&e.message)||'')+') នឹងព្យាយាមម្តងទៀត');setTimeout(acctPull,30000)});
 }
 window.addEventListener('mt-login',function(){acctPull()});
 if(acctOn())acctPull();
