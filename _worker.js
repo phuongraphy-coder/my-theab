@@ -54,27 +54,23 @@ const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replac
 
 /* ផ្ទៀងផ្ទាត់ token គណនី តាម Apps Script (action "me") ហើយចងចាំ ៥ នាទីក្នុង KV។ ដាក់ env.AUTH_API បើប្តូរ URL */
 const AUTH_API_DEFAULT = 'https://script.google.com/macros/s/AKfycbxbmFlDWqQNzJLoJUc6ASjLcWo3mWrr49tUA5aMugjE85LQ3oEZAA0qWppXY_EZ90-a/exec';
-async function acctUid(request, env, W) {
-  W = W || {};
+async function acctUid(request, env) {
   const tk = request.headers.get('x-mt-token') || '';
-  if (!tk || tk.length > 400) { W.why = 'no_token'; return ''; }
+  if (!tk || tk.length > 400) return '';
   const hb = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tk)));
   const ck = 'tk_' + Array.from(hb.slice(0, 16)).map(b => b.toString(16).padStart(2, '0')).join('');
   try { const c = await env.GUESTS.get(ck); if (c) return c; } catch (e) {}
   try {
     const r = await fetch(env.AUTH_API || AUTH_API_DEFAULT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'me', token: tk }) });
-    const tx = await r.text();
-    let j = null; try { j = JSON.parse(tx); } catch (e) {}
-    if (!j) { W.why = 'authapi_not_json_http' + r.status; return ''; }
-    const id = j.ok && j.user ? String(j.user.id || '') : '';
+    const j = await r.json();
+    const id = j && j.ok && j.user ? String(j.user.id || '') : '';
     if (id && /^[\w.@-]{1,80}$/.test(id)) { try { await env.GUESTS.put(ck, id, { expirationTtl: 300 }); } catch (e) {} return id; }
-    W.why = 'authapi_' + (j.err || (j.ok ? 'no_user_id' : 'rejected'));
-  } catch (e) { W.why = 'authapi_fetch_failed'; }
+  } catch (e) {}
   return '';
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     /* ═══ Config + Media ក្នុង KV (GUESTS) — លឿនជាង Apps Script ═══
        GET/POST /api/cfg            → config សំបុត្រ (អត្ថបទ + រូបបង្រួម)
@@ -94,8 +90,8 @@ export default {
       if (!env.GUESTS) return JJ({ ok: 0 }, 501);
       const org = request.headers.get('origin');
       if (org && org !== url.origin) return JJ({ ok: 0 }, 403);
-      const W = {}, uid = await acctUid(request, env, W);
-      if (!uid) return JJ({ ok: 0, err: 'auth', why: W.why || '' }, 401);
+      const uid = await acctUid(request, env);
+      if (!uid) return JJ({ ok: 0, err: 'auth' }, 401);
       const pre = 'u_' + uid + '_b_';
       const NOCACHE = { 'cache-control': 'private, no-store' };
       if (um[1] === 'index') {
@@ -127,6 +123,34 @@ export default {
         return new Response(r.value, { headers: Object.assign({ 'content-type': (r.metadata && r.metadata.ct) || 'application/octet-stream' }, NOCACHE) });
       }
       if (request.method === 'DELETE') { try { await env.GUESTS.delete(key); } catch (e) {} return JJ({ ok: 1 }); }
+      return JJ({ ok: 0 }, 405);
+    }
+    /* ═══ រូបភាពជាឯកសារដាច់ដោយឡែក (content-addressed) — /api/img/<sha256-32>.<jpg|png|webp>
+       ជំនួស base64 ក្នុង config ដើម្បីឲ្យ config តូច ហើយ browser cache រូបបាន ═══ */
+    const im = url.pathname.match(/^\/api\/img\/([0-9a-f]{32})\.(jpg|png|webp)$/);
+    if (im) {
+      if (!env.GUESTS) return JJ({ ok: 0 }, 501);
+      const key = 'img_' + im[1];
+      if (request.method === 'PUT') {
+        const dn = denyWrite(); if (dn) return JJ({ ok: 0 }, dn);
+        const ct = (request.headers.get('content-type') || '').split(';')[0];
+        if (!/^image\/(jpeg|png|webp)$/.test(ct)) return JJ({ ok: 0 }, 415);
+        const ab = await request.arrayBuffer();
+        if (!ab.byteLength || ab.byteLength > 8000000) return JJ({ ok: 0 }, 413);
+        const hx = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', ab)).slice(0, 16)).map(b => b.toString(16).padStart(2, '0')).join('');
+        if (hx !== im[1]) return JJ({ ok: 0, err: 'hash' }, 400);          /* ឈ្មោះ = hash នៃខ្លឹមសារ → មិនអាចសរសេរជាន់ដោយរូបផ្សេង */
+        try { await env.GUESTS.put(key, ab, { metadata: { ct } }); return JJ({ ok: 1 }); } catch (e) { return JJ({ ok: 0 }, 500); }
+      }
+      if (request.method === 'GET' || request.method === 'HEAD') {
+        const cache = (typeof caches !== 'undefined' && caches.default) || null;
+        if (cache && request.method === 'GET') { try { const hit = await cache.match(request); if (hit) return hit; } catch (e) {} }
+        let r = null; try { r = await env.GUESTS.getWithMetadata(key, { type: 'arrayBuffer', cacheTtl: 3600 }); } catch (e) {}
+        if (!r || !r.value) return new Response('Not found', { status: 404 });
+        const H = { 'content-type': (r.metadata && r.metadata.ct) || 'image/jpeg', 'cache-control': 'public, max-age=31536000, immutable', 'content-length': String(r.value.byteLength) };
+        const resp = new Response(request.method === 'HEAD' ? null : r.value, { headers: H });
+        if (cache && request.method === 'GET' && ctx && ctx.waitUntil) { try { ctx.waitUntil(cache.put(request, resp.clone())); } catch (e) {} }
+        return resp;
+      }
       return JJ({ ok: 0 }, 405);
     }
     if (url.pathname === '/api/cfg') {
