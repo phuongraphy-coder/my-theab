@@ -710,3 +710,21 @@ html body #cover>.ctitle::after,html body #cover>.cline::after{
 /* ផែនទីដូច Premium៖ ច្បាស់ មិនមានពណ៌ស្រអាប់ ធំជាង */
 .rmap{height:340px;max-width:100%;margin:16px auto 20px;border-radius:20px}
 .rmap iframe{filter:none;border-radius:inherit}
+
+/* ===== perf: ឱ្យរលូនលើទូរសព្ទ ===== */
+@media (max-width:820px){
+.nav{-webkit-backdrop-filter:blur(6px)!important;backdrop-filter:blur(6px)!important}
+.rbox,.rday,.rcal,.rqc,.rwl div{-webkit-backdrop-filter:blur(4px)!important;backdrop-filter:blur(4px)!important}
+.rov .rcd{-webkit-backdrop-filter:blur(6px)!important;backdrop-filter:blur(6px)!important}
+.pet{filter:none!important}
+.pet:nth-child(n+11){display:none!important}
+#cover *,#cover *::before,#cover *::after{animation-iteration-count:1!important}
+}
+
+/* ===== ឈ្មោះកូនប្រុស/ស្រី៖ ទំហំអក្សរប្រែតាមទទឹងជួរ ឱ្យនៅបន្ទាត់តែមួយ ===== */
+html body #s2 .nmr b{line-height:1.95!important;text-wrap:balance;overflow:visible}
+html body #s2 .nmr small{margin-bottom:2px}
+@supports (container-type:inline-size){
+html body #s2 .nmr>div{container-type:inline-size}
+html body #s2 .nmr b{font-size:clamp(.6rem,9.5cqi,1rem)!important}
+}
