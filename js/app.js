@@ -6,12 +6,12 @@ function sv(){try{localStorage.setItem(K,JSON.stringify(G));localStorage.setItem
 function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function bu(){return/^https?:$/.test(location.protocol)&&location.origin!=='null'?location.origin+location.pathname:''}
 function enc(s){var b='',i,c;for(i=0;i<s.length;i++){c=s.charCodeAt(i);if(c>=6016&&c<6144)b+=String.fromCharCode(c-6016);else if(c===32)b+='\x80';else b+='\xfe'+String.fromCharCode(c>>8,c&255)}return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
-function scode(g){var s=String(g.id||g.n),a=2166136261,b=5381,i,c;for(i=0;i<s.length;i++){c=s.charCodeAt(i);a=Math.imul(a^c,16777619)>>>0;b=(Math.imul(b,33)+c)>>>0}return(a.toString(36)+b.toString(36)).replace(/[^a-z0-9]/g,'').slice(0,7).padStart(7,'0')}
+function scode(g,t){var s=String(g.id||g.n)+(t&&+t!==1?'|'+t:''),a=2166136261,b=5381,i,c;for(i=0;i<s.length;i++){c=s.charCodeAt(i);a=Math.imul(a^c,16777619)>>>0;b=(Math.imul(b,33)+c)>>>0}return(a.toString(36)+b.toString(36)).replace(/[^a-z0-9]/g,'').slice(0,7).padStart(7,'0')}
 /* តំណខ្លី /i/កូដ ៖ ដំណើរការពេល Cloudflare មាន KV (GUESTS) — បើគ្មាន ប្រើតំណបង្រួម ?n= */
 var KV=0,RG={};
 try{if(/^https?:$/.test(location.protocol))fetch('/api/g?ping=1').then(function(r){return r.json()}).then(function(j){KV=!!(j&&j.kv);render()}).catch(function(){})}catch(e){}
-function reg(g){var c=scode(g),k=c+'|'+g.n+'|'+selT();if(RG[k])return;RG[k]=1;try{fetch('/api/g',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({c:c,n:g.n,t:selT()}),keepalive:true}).then(function(r){if(!r.ok)delete RG[k]}).catch(function(){delete RG[k]})}catch(e){delete RG[k]}}
-function link(g){var b=bu();if(KV&&b){reg(g);return location.origin+'/i/'+scode(g)}return b+(b.indexOf('?')>-1?'&':'?')+'n='+enc(g.n)+'&t='+selT()}
+function reg(g){var c=scode(g,selT()),k=c+'|'+g.n+'|'+selT();if(RG[k])return;RG[k]=1;try{fetch('/api/g',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({c:c,n:g.n,t:selT()}),keepalive:true}).then(function(r){if(!r.ok)delete RG[k]}).catch(function(){delete RG[k]})}catch(e){delete RG[k]}}
+function link(g){var b=bu();if(KV&&b){reg(g);return location.origin+'/i/'+scode(g,selT())}return b+(b.indexOf('?')>-1?'&':'?')+'n='+enc(g.n)+'&t='+selT()}
 function msg(g){return C.msg.replace('{name}',function(){return g.n}).replace('{link}',function(){return link(g)})}
 function toast(m){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(function(){t.style.display='none'},2200)}
 function nameIn(h,n){var j=JSON.stringify(n).replace(/</g,'\\u003c');if(window.__tpl==3){var e=String(n).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');return h.replace('data-k="ភ្ញៀវកិត្តិយស" data-e="Honoured Guest">ភ្ញៀវកិត្តិយស<',function(){return'data-k="'+e+'" data-e="'+e+'">'+e+'<'})}return window.__tpl==2?h.replace('gname:"",',function(){return'gname:'+j+','}):h.replace('guest:"ភ្ញៀវកិត្តិយស",date:',function(){return'guest:'+j+',date:'})}
@@ -98,29 +98,7 @@ function ogGal(){var h=invRaw(),i=h.indexOf('var G=['),e=h.indexOf('];',i);try{r
 function srcOf(id){var h=invRaw(),q=h.indexOf('id="'+id+'"'),a=h.indexOf('src="',q)+5;return h.slice(a,h.indexOf('"',a))}
 function maxG(){return window.__edt==2?6:Infinity}
 function khn(n){return String(n).replace(/[0-9]/g,function(d){return"០១២៣៤៥៦៧៨៩".charAt(d)})}
-var OGL={},OGS={},OGP=[];
-function pushOg(s,t0){
-  if(!canPublish())return Promise.resolve(null);
-  var t=t0||window.__edt||selT();
-  if(!s||!/^data:image\//.test(s)||!/^https?:$/.test(location.protocol))return Promise.resolve(null);
-  var k=s.length+s.slice(-40);if(OGL[t]===k)return Promise.resolve(OGS[t]||null);
-  OGL[t]=k;
-  return fetch('/api/og',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:t,d:s})})
-    .then(function(r){OGS[t]={ok:r.ok,code:r.status};if(!r.ok)delete OGL[t];return OGS[t]})
-    .catch(function(){OGS[t]={ok:false,code:0};delete OGL[t];return OGS[t]});
-}
-function setOg(m){var e=$('svog');if(!e){var p=$('svt');if(!p||!p.parentNode)return;e=document.createElement('div');e.id='svog';e.style.cssText='font-size:12px;opacity:.85';p.parentNode.appendChild(e)}e.textContent=m}
-function ogLabel(f){f=String(f||'');return /^KV/.test(f)?'✓ រូបរបស់អ្នក':/^templates\//.test(f)?'រូបលំនាំដើមរបស់ម៉ូត':f==='OVR'?'រូបក្នុង index.html':'og.jpg/Logo'}
-function ogReport(){      /* បង្ហាញថា preview តំណនៃម៉ូតនីមួយៗកំពុងប្រើរូបអ្វី (សួរ server ផ្ទាល់) */
-  if(!canPublish()||!/^https?:$/.test(location.protocol))return Promise.resolve();
-  return Promise.all(OGP).then(function(){
-    return Promise.all([1,2,3].map(function(t){
-      return fetch('/og-img?t='+t+'&debug=1',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){return 'ម៉ូត'+t+': '+ogLabel(j.from)},function(){return 'ម៉ូត'+t+': ?'})}))
-  }).then(function(L){
-    var bad=[1,2,3].filter(function(t){return OGS[t]&&!OGS[t].ok}).map(function(t){return 'ម៉ូត'+t+' ផ្ញើរូបមិនបាន (HTTP '+OGS[t].code+')'});
-    setOg('🖼 preview តំណ — '+L.join(' · ')+(bad.length?' · ⚠ '+bad.join(', '):''));
-  }).catch(function(){});
-}
+var OGL={};function pushOg(s,t0){if(!canPublish())return;var t=t0||window.__edt||selT();if(!s||!/^data:image\//.test(s)||!/^https?:$/.test(location.protocol))return;var k=s.length+s.slice(-40);if(OGL[t]===k)return;OGL[t]=k;try{fetch('/api/og',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:t,d:s})}).then(function(r){if(!r.ok)delete OGL[t]}).catch(function(){delete OGL[t]})}catch(e){delete OGL[t]}}
 function rGl(){$('gl2').innerHTML=GL.map(function(s,i){return'<div class="th2"><img src="'+s+'"><button data-i="'+i+'">✕</button></div>'}).join('');
  var m=maxG(),full=GL.length>=m;$('gcn').textContent=m===Infinity?'':khn(GL.length)+' / '+khn(m)+' សន្លឹក (អតិបរមា)';
  $('gpl').style.opacity=full?'.45':'';$('gpl').style.pointerEvents=full?'none':'';$('gpf').disabled=full;pushOg(GL[0])}
@@ -134,12 +112,12 @@ $('gpf').onchange=function(){var fs=Array.prototype.slice.call(this.files),room=
  if(fs.length>room){toast('ដាក់បានអតិបរមា '+khn(maxG())+' សន្លឹក — បានយកតែ '+khn(room)+' សន្លឹកដំបូង');fs=fs.slice(0,room)}
  var n=fs.length;if(!n)return;fs.forEach(function(f){pic(f,900,'image/jpeg',function(d){if(GL.length<maxG())GL.push(d);if(--n===0){OV.gl=GL.slice();svOv();rGl();pvUpdate()}})})};
 [['qkf','qk','qkp'],['quf','qu','qup']].forEach(function(x){$(x[0]).onchange=function(){var f=this.files[0];if(f)pic(f,700,'image/png',function(d){OV[x[1]]=d;svOv();$(x[2]).src=d;pvUpdate()})}});
-$('ovf').onchange=function(){var f=this.files[0];if(!f)return;if(f.size>25e6){toast('វីដេអូធំពេក (មិនលើស 25MB)');return}var r=new FileReader();r.onload=function(){OV.ov=r.result;$('ovn').textContent=f.name;svOv();pvUpdate();toast('បានផ្ទុកវីដេអូ')};r.readAsDataURL(f)};$('vf').onchange=function(){var f=this.files[0];if(!f)return;if(f.size>25e6){toast('វីដេអូធំពេក (មិនលើស 25MB)');return}var r=new FileReader();r.onload=function(){OV.vd=r.result.split(',')[1];delete OV.vp;$('vn').textContent=f.name;pvUpdate();var v=document.createElement('video');v.muted=true;v.onloadeddata=function(){v.currentTime=Math.min(1,(v.duration||2)/2)};v.onseeked=function(){var c=document.createElement('canvas'),w=Math.min(480,v.videoWidth);c.width=w;c.height=Math.round(v.videoHeight*w/v.videoWidth);c.getContext('2d').drawImage(v,0,0,c.width,c.height);OV.vp=c.toDataURL('image/jpeg',.7);pvUpdate();loadVp();toast('បានផ្ទុកវីដេអូ')};v.src=URL.createObjectURL(f)};r.readAsDataURL(f)};
+$('ovf').onchange=function(){var f=this.files[0];if(!f)return;if(f.size>25e6){toast('វីដេអូធំពេក (មិនលើស 25MB)');return}var r=new FileReader();r.onload=function(){OV.ov=r.result;$('ovn').textContent=f.name;svOv();pvUpdate();toast('បានផ្ទុកវីដេអូ')};r.readAsDataURL(f)};$('vf').onchange=function(){var f=this.files[0];if(!f)return;if(f.size>25e6){toast('វីដេអូធំពេក (មិនលើស 25MB)');return}var r=new FileReader();r.onload=function(){OV.vd=r.result.split(',')[1];delete OV.vp;svOv();$('vn').textContent=f.name;pvUpdate();var v=document.createElement('video');v.muted=true;v.onloadeddata=function(){v.currentTime=Math.min(1,(v.duration||2)/2)};v.onseeked=function(){var c=document.createElement('canvas'),w=Math.min(480,v.videoWidth);c.width=w;c.height=Math.round(v.videoHeight*w/v.videoWidth);c.getContext('2d').drawImage(v,0,0,c.width,c.height);OV.vp=c.toDataURL('image/jpeg',.7);svOv();pvUpdate();loadVp();toast('បានផ្ទុកវីដេអូ')};v.src=URL.createObjectURL(f)};r.readAsDataURL(f)};
 function phOrig(k){var h=invRaw(),m=k==='pg'?'.ph.a{left:0;top:0;height:310px;background-image:url(':'.ph.b{right:0;top:105px;height:310px;background-image:url(',q=h.indexOf(m);if(q<0)return'';var a=q+m.length;return h.slice(a,h.indexOf(')',a))}
 function rawAfter(m,att){var h=invRaw(),q=h.indexOf(m);if(q<0)return'';var a=h.indexOf(att,q)+att.length;return h.slice(a,h.indexOf(att==='poster="'?'"':')',a))}
 function auOrig(){var h=invRaw(),q=h.indexOf('<audio id="bgm" src="');if(q<0)return'';var a=q+21;return h.slice(a,h.indexOf('"',a))}
 function loadAu(){var b=BT(),p=$('aup');if(!p)return;p.pause();p.src=OV.au||b.au||auOrig();$('an').textContent=(OV.au||b.au)?($('an').dataset.n||'បទដែលបានជ្រើស'):'បទបច្ចុប្បន្ន (បទដើម)'}
-$('af').onchange=function(){var f=this.files[0];if(!f)return;if(f.size>15e6){toast('បទចម្រៀងធំពេក (មិនលើស 15MB)');return}var r=new FileReader();r.onload=function(){var d=r.result;if(!/^data:audio\//.test(d))d='data:audio/mpeg;base64,'+d.split(',')[1];OV.au=d;$('an').dataset.n=f.name;loadAu();pvUpdate();toast('បានផ្ទុកបទចម្រៀង។ សូមចុចទាញយក ដើម្បីរក្សាទុកក្នុងឯកសារ')};r.onerror=function(){toast('អានឯកសារមិនបាន')};r.readAsDataURL(f);this.value=''};
+$('af').onchange=function(){var f=this.files[0];if(!f)return;if(f.size>15e6){toast('បទចម្រៀងធំពេក (មិនលើស 15MB)');return}var r=new FileReader();r.onload=function(){var d=r.result;if(!/^data:audio\//.test(d))d='data:audio/mpeg;base64,'+d.split(',')[1];OV.au=d;svOv();$('an').dataset.n=f.name;loadAu();pvUpdate();toast('បានផ្ទុកបទចម្រៀង។ សូមចុចទាញយក ដើម្បីរក្សាទុកក្នុងឯកសារ')};r.onerror=function(){toast('អានឯកសារមិនបាន')};r.readAsDataURL(f);this.value=''};
 $('ar').onclick=function(){delete OV.au;var b=BT();delete b.au;svOv();$('an').dataset.n='';loadAu();pvUpdate();toast('ប្រើបទដើមវិញ')};
 function loadVp(){var b=BT();$('vpv').src=OV.vp||b.vp||rawAfter('<video id="vid"','poster="')}
 function loadBg(){var b=BT();$('bgp').src=OV.bg||b.bg||rawAfter('--bgimg:url(','--bgimg:url(')}
@@ -206,25 +184,9 @@ function upMedia(t,k,val){
       MU[id]={f:f,u:u};try{localStorage.setItem('mt_media',JSON.stringify(MU))}catch(e){}
       return u})});
 }
-var IMG_OFF=0,IMK=['lg','pg','pb','hr','bg','qk','qu','vp'];
-function hex16(ab){return Array.prototype.map.call(new Uint8Array(ab).subarray(0,16),function(b){return('0'+b.toString(16)).slice(-2)}).join('')}
-/* រូប base64 → ឯកសារ /api/img/<hash>.jpg (cache បាន) ; បើ Worker ចាស់/មិនមាន → ទុកជា base64 ដូចមុន */
-function imgUp(du){
-  if(IMG_OFF||typeof du!=='string'||!/^data:image\/(jpeg|png|webp);base64,/.test(du)||!(window.crypto&&crypto.subtle))return Promise.resolve(du);
-  return fetch(du).then(function(r){return r.blob()}).then(function(b){return b.arrayBuffer().then(function(ab){return crypto.subtle.digest('SHA-256',ab).then(function(h){
-    var id=hex16(h),ct=b.type||'image/jpeg',ext=ct==='image/png'?'png':ct==='image/webp'?'webp':'jpg',u='/api/img/'+id+'.'+ext;
-    return fetch(u,{method:'HEAD',cache:'no-store'}).then(function(r){
-      if(r.ok)return u;                                   /* server មានរួចហើយ */
-      return api(u,{method:'PUT',headers:{'Content-Type':ct},body:b}).then(function(r2){
-        if(r2.ok)return u;
-        if(r2.status===404||r2.status===405||r2.status===501){IMG_OFF=1;return du}
-        var e=new Error('img '+r2.status);e.status=r2.status;throw e})})})})});
-}
 function mediaPass(o){
   var jobs=[];
   [1,2,3].forEach(function(t){var x=o['t'+t];if(!x)return;
-    IMK.forEach(function(k){if(typeof x[k]==='string'&&/^data:image\//.test(x[k]))jobs.push(imgUp(x[k]).then(function(u){x[k]=u}))});
-    if(Array.isArray(x.gl)){var gg=x.gl.slice();x.gl=gg;gg.forEach(function(s,i){if(typeof s==='string'&&/^data:image\//.test(s))jobs.push(imgUp(s).then(function(u){gg[i]=u}))})}
     if(typeof x.vd==='string'&&x.vd.length>200&&x.vd.charAt(0)!=='/'&&x.vd.indexOf('assets/')!==0)jobs.push(upMedia(t,'vd',x.vd).then(function(u){x.vd=u}));
     if(typeof x.au==='string'&&/^data:audio\//.test(x.au))jobs.push(upMedia(t,'au',x.au).then(function(u){x.au=u}));
     if(typeof x.ov==='string'&&/^data:video\//.test(x.ov))jobs.push(upMedia(t,'ov',x.ov).then(function(u){x.ov=u}));
@@ -233,9 +195,8 @@ function mediaPass(o){
 }
 function cfgMeta(o){var m={tpl:o.tpl};[1,2,3].forEach(function(t){var x=o['t'+t]||{};m['t'+t]={gn:x.gn,bn:x.bn}});return m}
 function kvSave(){
-  var o0=cfgObj();
-  OGP=[];[1,2,3].forEach(function(t){var gl=(o0['t'+t]||{}).gl;if(gl&&typeof gl[0]==='string')OGP.push(pushOg(gl[0],t))});   /* រូប preview តំណ = រូបទីមួយនៃកម្រងរូបភាព គ្រប់ម៉ូត (ប្រើ base64 ដើម មុនប្តូរជា URL) */
-  return mediaPass(o0).then(function(o){
+  return mediaPass(cfgObj()).then(function(o){
+    [1,2,3].forEach(function(t){var gl=(o['t'+t]||{}).gl;if(gl&&typeof gl[0]==='string')pushOg(gl[0],t)});   /* រូប preview តំណ = រូបទីមួយនៃកម្រងរូបភាព គ្រប់ម៉ូត */
     var data=JSON.stringify(o);if(data===lastSent)return{same:1,data:data};
     /* meta តូច (ឈ្មោះកូនប្រុស-ស្រី + ម៉ូត) សម្រាប់ preview តំណ Telegram/Facebook */
     return api('/api/cfg',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8','x-cfg-meta':encodeURIComponent(JSON.stringify(cfgMeta(o)))},body:data}).then(function(r){
@@ -264,7 +225,6 @@ function bgCloud(){
       setSt(ok?'☁ ✓ '+base+' · ភ្ញៀវទាញបានទិន្នន័យថ្មីហើយ'
               :'⚠ '+base+' · ប៉ុន្តែ server មិនទាន់ឲ្យទិន្នន័យថ្មី (រង់ចាំ ≤១នាទី រួចចុច 💾 ម្តងទៀត)');
       if(!ok)lastSent='';                                 /* ឲ្យការចុច 💾 លើកក្រោយផ្ញើពិតប្រាកដ */
-      return ogReport();
     });
   }).catch(function(e){
     var m=e&&e.status===401?'លេខសម្ងាត់ Admin មិនត្រឹមត្រូវ':'Cloud មិនទាន់បាន';
@@ -287,11 +247,11 @@ function canPublish(){      /* config.js → AUTHCFG.admins:["អ៊ីមែល
 var ACC=ld('mt_acc',{}),accBusy=0,accDirty=0,accReady=0,accT=null,accPulling=0;
 function tok(){return lsg('mt_tok')||''}
 function acctOn(){return AUTH_ON&&!!tok()&&/^https?:$/.test(location.protocol)}
-function aapi(path,opt){opt=opt||{};opt.headers=Object.assign({},opt.headers,{'x-mt-token':tok()});return fetch(path,opt)}
+function aapi(path,opt){opt=opt||{};opt.cache='no-store';opt.headers=Object.assign({},opt.headers,{'x-mt-token':tok()});return fetch(path,opt)}
 function hser(k,v){return k==='gl'?JSON.stringify(v):String(v)}
 function hhas(k,v){return k==='gl'?(Array.isArray(v)&&v.length>0):(typeof v==='string'&&v.length>0)}
 function accSave(){try{localStorage.setItem('mt_acc',JSON.stringify(ACC))}catch(e){}}
-function setAcc(m){var e=$('svacc');if(!e){var p=$('svt');if(!p||!p.parentNode)return;e=document.createElement('div');e.id='svacc';e.style.cssText='font-size:12px;opacity:.85';p.parentNode.appendChild(e)}e.textContent=m}
+function setAcc(m){var e=$('svacc');if(!e){var p=$('svt');if(!p||!p.parentNode)return;e=document.createElement('div');e.id='svacc';e.style.cssText='font-size:12px;opacity:.85';p.parentNode.appendChild(e)}var w=String(m).charAt(0)==='⚠';e.textContent=w?m:'';e.style.display=w?'':'none'}
 function toBlob(k,s){
   if(k==='gl')return Promise.resolve(new Blob([s],{type:'application/json'}));
   if(k==='vp')return Promise.resolve(new Blob([s],{type:'text/plain'}));
@@ -303,7 +263,8 @@ function fromBlob(k,b){
   return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var u=String(r.result);res(k==='vd'?u.split(',')[1]:u)};r.onerror=rej;r.readAsDataURL(b)});
 }
 function acctPush(){
-  if(!acctOn()||!accReady)return;
+  if(!acctOn()){setAcc('⚠ មិនទាន់ login ឬគ្មាន token');return}
+  if(!accReady){setAcc('⏳ រង់ចាំភ្ជាប់គណនី (ទាញពី server មិនទាន់រួច)');return}
   if(accBusy){accDirty=1;return}
   accBusy=1;accDirty=0;
   var jobs=[];
@@ -320,7 +281,7 @@ function acctPush(){
         if(r.ok||r.status===404){delete ACC[id];accSave()}else throw new Error('u '+r.status)})});
     }
   })});
-  if(!jobs.length){accBusy=0;return}
+  if(!jobs.length){accBusy=0;setAcc('👤 គ្មានអ្វីថ្មីត្រូវផ្ញើ · ក្នុងឧបករណ៍៖ '+[1,2,3].map(function(t){return Object.keys(HV[t]||{}).join('+')||'-'}).join(' | ')+' · server៖ '+(window.__idxn||'គ្មាន'));return}
   setAcc('👤 កំពុងភ្ជាប់រូប/វីដេអូ/សម្លេងទៅគណនី…');
   var p=Promise.resolve();jobs.forEach(function(j){p=p.then(j)});
   p.then(function(){setAcc('👤 រូប/វីដេអូ/សម្លេង បានភ្ជាប់ទៅគណនីរួចរាល់')},
@@ -330,12 +291,12 @@ function acctPush(){
 function acctPull(){
   if(!acctOn()||accPulling)return Promise.resolve();
   accPulling=1;
-  return aapi('/api/u/index').then(function(r){if(!r.ok)throw new Error('u '+r.status);return r.json()}).then(function(j){
+  return aapi('/api/u/index').then(function(r){return r.text().then(function(x){var j=null;try{j=JSON.parse(x)}catch(e){}if(!r.ok||!j){var w=(j&&j.why)||'';throw new Error('u '+r.status+' @'+location.host+' cf='+(r.headers.get('cf-cache-status')||'-')+' age='+(r.headers.get('age')||'-')+' sw='+((navigator.serviceWorker&&navigator.serviceWorker.controller)?'yes':'no')+(j?(w?' '+w:''):' ឆ្លើយជា HTML មិនមែន JSON'))}return j})}).then(function(j){
     if(!j||!j.ok)throw new Error('u');
     var uid=String(j.uid||''),own=lsg('mt_hv_owner');
     if(own&&own!==uid){[1,2,3].forEach(function(t){HV[t]={};hPut('hv'+t,{})});ACC={};accSave()}   /* គណនីផ្សេង → សម្អាត */
     try{localStorage.setItem('mt_hv_owner',uid)}catch(e){}
-    var idx=j.idx||{},jobs=[],touched={},RX=/^(gl|vp|vd|au|ov)([123])$/;
+    var idx=j.idx||{};window.__idxn=Object.keys(idx).join(',');var jobs=[],touched={},RX=/^(gl|vp|vd|au|ov)([123])$/;
     Object.keys(idx).forEach(function(name){
       var m=RX.exec(name);if(!m)return;
       var k=m[1],t=+m[2],v=(HV[t]||{})[k],rf=(idx[name]||{}).f,lf=hhas(k,v)?fp(hser(k,v)):null;
@@ -354,8 +315,8 @@ function acctPull(){
       Object.keys(touched).forEach(function(t){hPut('hv'+t,HV[t])});accSave();
       var e=window.__edt;if(e&&touched[e]){Object.keys(HVK).forEach(function(k){if(HV[e]&&(k in HV[e]))OV[k]=HV[e][k];else delete OV[k]});try{pvUpdate()}catch(x){}}
       return Object.keys(touched).length});
-  }).then(function(n){accPulling=0;accReady=1;if(n)toast('👤 បានទាញរូប/វីដេអូ/សម្លេងពីគណនី');acctPush()},
-          function(e){accPulling=0;accReady=0;setAcc('⚠ មិនអាចទាញទិន្នន័យធ្ងន់ពីគណនី ('+((e&&e.message)||'')+') នឹងព្យាយាមម្តងទៀត');setTimeout(acctPull,30000)});
+  }).then(function(n){accPulling=0;accReady=1;if(n)toast('👤 បានទាញរូប/វីដេអូ/សម្លេងពីគណនី');setAcc('👤 ភ្ជាប់គណនីបាន · server មាន៖ '+(window.__idxn||'គ្មានអ្វីសោះ'));acctPush()},
+          function(e){accPulling=0;accReady=0;if(!window.__apt){window.__apt=1;toast('⚠ ទាញរូប/វីដេអូពីគណនីមិនបាន ('+((e&&e.message)||'')+')')}setAcc('⚠ មិនអាចទាញទិន្នន័យធ្ងន់ពីគណនី ('+((e&&e.message)||'')+') នឹងព្យាយាមម្តងទៀត');setTimeout(acctPull,30000)});
 }
 window.addEventListener('mt-login',function(){acctPull()});
 if(acctOn())acctPull();
