@@ -43,6 +43,25 @@ function applyOVR(h,o){if(window.__tpl==3){o=o||{};var rp=function(a,b){if(a&&b)
   if(x1||x2){var h2=h.indexOf('</head>');if(h2>=0)h=h.slice(0,h2)+'<style id="ovt1">'+x1+x2+'</style>'+h.slice(h2)}}
  return h}
 /* ═══ បិទ/បើក «កម្រងវីដេអូ» (OV.vh='1' = បិទ) — ម៉ូត Premium (1) និង Royal (3) ដែលមានផ្នែកវីដេអូ ═══ */
+/* តំណ YouTube → 'ID' ឬ 'ID~វិនាទីចាប់ផ្តើម' (ទទួល youtu.be, watch?v=, embed, shorts, live, ឬ ID ១១តួ) */
+function ytParse(v){
+  v=String(v||'').trim();if(!v)return '';
+  if(/^[\w-]{11}(~\d+)?$/.test(v))return v;
+  var m=v.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:embed\/|shorts\/|live\/|v\/)|[?&]v=)([\w-]{11})/),id=m?m[1]:(/^[\w-]{11}$/.test(v)?v:'');
+  if(!id)return '';
+  var tt=v.match(/[?&#](?:t|start)=([\dhms]+)/),st=0;
+  if(tt){var s=tt[1];if(/^\d+$/.test(s))st=+s;else{var h=s.match(/(\d+)h/),mi=s.match(/(\d+)m/),se=s.match(/(\d+)s/);st=(h?+h[1]*3600:0)+(mi?+mi[1]*60:0)+(se?+se[1]:0)}}
+  return st>0?id+'~'+st:id;
+}
+var YTJS="(function(){var f=document.querySelector('iframe.ytf');if(!f)return;var bg=false,RES=__RES__;"
++"function A(){return document.getElementById('bgm')}function M(){return document.getElementById('mus')}"
++"function pz(){var a=A(),m=M();if(a&&!a.paused){bg=true;a.pause();if(m){m.classList.remove('on');m.classList.add('off')}}}"
++"function rs(){var a=A(),m=M();if(RES&&bg&&a&&a.paused){a.play().then(function(){if(m){m.classList.add('on');m.classList.remove('off')}}).catch(function(){})}bg=false}"
++"function st(s){if(s===1)pz();else if(s===0||s===2)rs()}"
++"addEventListener('message',function(e){if(e.source!==f.contentWindow)return;var d=e.data;try{if(typeof d==='string')d=JSON.parse(d)}catch(x){return}if(!d)return;"
++"if(d.event==='onStateChange')st(d.info);else if(d.event==='infoDelivery'&&d.info&&typeof d.info.playerState==='number')st(d.info.playerState)});"
++"function L(){try{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*');f.contentWindow.postMessage(JSON.stringify({event:'command',func:'addEventListener',args:['onStateChange'],id:1,channel:'widget'}),'*')}catch(x){}}"
++"f.addEventListener('load',function(){L();setTimeout(L,800)})})();";
 var _applyVH=applyOVR;
 applyOVR=function(h,o){
   var r=_applyVH(h,o);
@@ -52,6 +71,25 @@ applyOVR=function(h,o){
       ?'#vgh,#vgh+.orn,#vgh+.orn+.vgal,#vgh+.orn+.vgal+.rgd,button[data-go="vgh"]{display:none!important}'
       :'#videos{height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important;visibility:hidden!important}nav a[href="#videos"]{display:none!important}';
     var i=r.indexOf('</head>');if(i>=0)r=r.slice(0,i)+'<style id="ovvh">'+css+'</style>'+r.slice(i);
+  }
+  /* តំណ YouTube ជំនួសវីដេអូដែលបង្ហោះ (Premium និង Royal) */
+  var y=(o&&o.yt&&window.__tpl!=2)?ytParse(o.yt):'';
+  if(y){
+    var yp=y.split('~'),ys='https://www.youtube-nocookie.com/embed/'+yp[0]+'?rel=0&playsinline=1&modestbranding=1&enablejsapi=1'+(yp[1]?'&start='+yp[1]:'')+(/^https?:$/.test(location.protocol)?'&origin='+encodeURIComponent(location.origin):'');
+    var fr='<iframe class="ytf" src="'+ys.replace(/&/g,'&amp;')+'" title="YouTube video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+    var ycss,ok=false;
+    if(window.__tpl==3){
+      var k3='<div class="vgal">';if(r.indexOf(k3)>-1){r=r.replace(k3,function(m){return m+'<div class="vc ytc">'+fr+'</div>'});ok=true}
+      ycss='.vgal>.vc:not(.ytc){display:none!important}.vgal .ytc{position:relative!important;aspect-ratio:16/9!important;height:auto!important;max-height:none!important;overflow:hidden}.ytc>.ytf{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}';
+    }else{
+      var k1='<div class="vbox" id="vbox">';if(r.indexOf(k1)>-1){r=r.replace(k1,function(m){return m+fr});ok=true}
+      ycss='#vbox{position:relative!important;aspect-ratio:16/9!important;height:auto!important;max-height:none!important;overflow:hidden!important}#vbox>#vid,#vbox>#vplay,#vbox>#vbad{display:none!important}#vbox>.ytf{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}';
+    }
+    if(ok){
+      var i2=r.indexOf('</head>');if(i2>=0)r=r.slice(0,i2)+'<style id="ovyt">'+ycss+'</style>'+r.slice(i2);
+      var bi=r.lastIndexOf('</body>');var sc='<script>'+YTJS.replace('__RES__',window.__tpl==3?'false':'true')+'<\/script>';
+      if(bi>=0)r=r.slice(0,bi)+sc+r.slice(bi);
+    }
   }
   return r;
 };
@@ -116,9 +154,22 @@ document.addEventListener('DOMContentLoaded',function(){try{
   var l=document.createElement('label');l.className='vsw';l.innerHTML='<span id="vst"></span><input type="checkbox" id="vhc" role="switch" aria-label="បិទ/បើកកម្រងវីដេអូ"><i></i>';
   h4.appendChild(l);
   var cb=document.getElementById('vhc'),tx=document.getElementById('vst');
+  /* ប្រអប់ដាក់តំណ YouTube (សម្រាប់វីដេអូវែង) ក្រោមប៊ូតុងបង្ហោះ */
+  var yw=document.createElement('div');yw.style.cssText='margin-top:12px';
+  yw.innerHTML='<small style="display:block;margin-bottom:4px">ឬដាក់តំណ YouTube (សម្រាប់វីដេអូវែង)</small><input id="ytl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://youtu.be/..." style="width:100%;box-sizing:border-box"><small id="yth" style="display:block;margin-top:4px;min-height:1.2em"></small>';
+  c.appendChild(yw);
+  var yi=document.getElementById('ytl'),yh=document.getElementById('yth');
+  function ytShow(){var O=window.OV||{},v=O.yt!==undefined?O.yt:((BT()||{}).yt||''),p=String(v||'').split('~');
+    yi.value=v?'https://youtu.be/'+p[0]+(p[1]?'?t='+p[1]:''):'';yh.style.color='';
+    yh.textContent=v?'✓ ភ្ញៀវនឹងឃើញវីដេអូ YouTube (ជំនួសវីដេអូដែលបានបង្ហោះ)':''}
+  yi.oninput=function(){var O=window.OV;if(!O)return;var raw=yi.value.trim();
+    if(!raw){O.yt='';yh.style.color='';yh.textContent=''}
+    else{var y=ytParse(raw);if(!y){yh.style.color='#b3261e';yh.textContent='⚠ តំណមិនត្រឹមត្រូវ (ឧ. https://youtu.be/xxxxxxxxxxx)';return}
+      O.yt=y;yh.style.color='';yh.textContent='✓ ភ្ញៀវនឹងឃើញវីដេអូ YouTube (ជំនួសវីដេអូដែលបានបង្ហោះ)'}
+    if(window.svOv)window.svOv();if(window.pvUpdate)window.pvUpdate()};
   function hidden(){var O=window.OV||{},v=O.vh!==undefined?O.vh:((BT()||{}).vh||'0');return v==='1'}
   function sync(){var hd=hidden();cb.checked=!hd;tx.textContent=hd?'បិទ':'បើក';c.classList.toggle('vhid',hd)}
   cb.onchange=function(){if(!window.OV)return;window.OV.vh=cb.checked?'0':'1';if(window.svOv)window.svOv();if(window.pvUpdate)window.pvUpdate();sync()};
-  var le=window.loadEd;if(typeof le==='function')window.loadEd=function(){var r=le.apply(this,arguments);sync();return r};
-  sync();
+  var le=window.loadEd;if(typeof le==='function')window.loadEd=function(){var r=le.apply(this,arguments);sync();ytShow();return r};
+  sync();ytShow();
 }catch(e){}});
