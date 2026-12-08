@@ -383,37 +383,81 @@ setInterval(function(){if(!document.hidden&&$('t1')&&$('t1').className!=='hide')
 setTimeout(function(){syncW()},800);
 }
 
-/* ===== ✕ ដកចេញ / ប្រើដើមវិញ សម្រាប់រូប វីដេអូ សម្លេង (ដូចកម្រងរូបភាព) ===== */
+/* ===== ✕ លុប / ↺ យកមកវិញ សម្រាប់រូប វីដេអូ សម្លេង (លុបបានសូម្បីរបស់ដើម) ===== */
 (function(){try{
+  var BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+      SIL='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
   var st=document.createElement('style');
-  st.textContent='.mtxw{position:relative;display:block}.mtxw.il{display:inline-block;line-height:0}.mtx{position:absolute;top:6px;right:6px;width:26px;height:26px;padding:0;margin:0;border:0;border-radius:50%;background:#d93636;color:#fff;font:700 14px/1 system-ui,sans-serif;display:grid;place-items:center;cursor:pointer;z-index:3;box-shadow:0 1px 4px #0005;-webkit-tap-highlight-color:transparent}.mtx:hover{background:#b92a2a}.mtx.off,.mtx.off:hover{background:#b7aeb0;box-shadow:none;cursor:default}.mtx.in{position:static;display:inline-grid;width:22px;height:22px;margin-left:8px;font-size:12px;vertical-align:middle}';
+  st.textContent='.mtxw{position:relative;display:block}.mtxw.il{display:inline-block;line-height:0}'
+   +'.mtxw img.blank{min-width:90px;min-height:90px;background:repeating-conic-gradient(#e6e1da 0 25%,#fff 0 50%) 0 0/16px 16px;border:1px dashed #b7aeb0;object-fit:contain}'
+   +'.mtx{position:absolute;top:6px;right:6px;width:26px;height:26px;padding:0;margin:0;border:0;border-radius:50%;background:#d93636;color:#fff;font:700 14px/1 system-ui,sans-serif;display:grid;place-items:center;cursor:pointer;z-index:3;box-shadow:0 1px 4px #0005;-webkit-tap-highlight-color:transparent}'
+   +'.mtx:hover{background:#b92a2a}.mtx.rs,.mtx.rs:hover{background:#2e8b57}'
+   +'.mtx.in{position:static;display:inline-grid;width:22px;height:22px;margin-left:8px;font-size:12px;vertical-align:middle}';
   document.head.appendChild(st);
+
   var SL=[
-   {img:'phi',keys:['lg'],reset:function(){var d=curLogo();if(d)showPh(d)}},
-   {img:'ppg',keys:['pg'],btn:'pgr'},
-   {img:'ppb',keys:['pb'],btn:'pbr'},
-   {img:'phr',keys:['hr'],btn:'hrr'},
-   {img:'bgp',keys:['bg'],btn:'bgr'},
-   {img:'qkp',keys:['qk'],reset:function(){$('qkp').src=srcOf('qrk')}},
-   {img:'qup',keys:['qu'],reset:function(){$('qup').src=srcOf('qru')}},
-   {img:'vpv',keys:['vd','vp'],reset:function(){loadVp();var n=$('vn');if(n)n.textContent='វីដេអូបច្ចុប្បន្ន'}},
-   {txt:'ovn',keys:['ov'],reset:function(){$('ovn').textContent='វីដេអូបច្ចុប្បន្ន'}},
-   {txt:'an',keys:['au'],btn:'ar'}
+   {img:'phi',k:'lg',t:'img',orig:function(){return curLogo()}},
+   {img:'ppg',k:'pg',t:'img',orig:function(){return phOrig('pg')}},
+   {img:'ppb',k:'pb',t:'img',orig:function(){return phOrig('pb')}},
+   {img:'phr',k:'hr',t:'img',orig:function(){return hrOrig()}},
+   {img:'bgp',k:'bg',t:'img',orig:function(){return rawAfter('--bgimg:url(','--bgimg:url(')}},
+   {img:'qkp',k:'qk',t:'img',orig:function(){return srcOf('qrk')}},
+   {img:'qup',k:'qu',t:'img',orig:function(){return srcOf('qru')}},
+   {img:'vpv',k:'vx',t:'vid',orig:function(){return rawAfter('<video id="vid"','poster="')}},
+   {txt:'ovn',k:'ox',t:'vid'},
+   {txt:'an',k:'au',t:'aud'}
   ];
-  function has(k){var b=BT()||{};return !!((OV&&OV[k])||b[k])}
-  function xSync(){SL.forEach(function(s){if(!s.b)return;var on=s.keys.some(has),el=$(s.img||s.txt),hid=!!(el&&el.classList.contains('hide')&&!on);s.b.style.display=hid?'none':'';s.b.classList.toggle('off',!on);s.b.title=on?'ដកចេញ / ប្រើដើមវិញ':'កំពុងប្រើរបស់ដើម'})}
+  function rem(s){return s.t==='img'?OV[s.k]===BLANK:s.t==='aud'?OV.au===SIL:OV[s.k]===1}
+  function el(s){return $(s.img||s.txt)}
+  function paint(s){
+    var e=el(s);if(!e)return;var r=rem(s);
+    if(s.img){
+      var src=r?BLANK:(s.t==='vid'?(OV.vp||(BT()||{}).vp||s.orig()):(OV[s.k]||(BT()||{})[s.k]||s.orig()));
+      if(src&&e.getAttribute('src')!==src)e.src=src;
+      if(r||src)e.classList.remove('hide');
+      e.classList.toggle('blank',r);
+    }else if(s.k==='ox'){e.textContent=r?'បានលុបវីដេអូ':(OV.ov?e.textContent:'វីដេអូបច្ចុប្បន្ន')}
+  }
+  function xSync(){SL.forEach(function(s){
+    if(!s.b)return;var r=rem(s),e=el(s),hid=!!(e&&e.classList.contains('hide')&&!r&&s.img);
+    paint(s);
+    s.b.style.display=hid?'none':'';
+    s.b.classList.toggle('rs',r);
+    s.b.textContent=r?'↺':'✕';
+    s.b.title=r?'យករបស់ដើមមកវិញ':'លុប';
+    s.b.setAttribute('aria-label',s.b.title);
+  })}
   SL.forEach(function(s){
-    var el=$(s.img||s.txt);if(!el||(s.btn&&!$(s.btn)))return;
+    var e=el(s);if(!e)return;
     var b=document.createElement('button');b.type='button';b.className='mtx';b.textContent='✕';
-    b.setAttribute('aria-label','ដកចេញ');b.title='ដកចេញ / ប្រើដើមវិញ';
-    if(s.img){var w=document.createElement('span');w.className='mtxw'+(el.classList.contains('qp')?'':' il');el.parentNode.insertBefore(w,el);w.appendChild(el);w.appendChild(b)}
-    else{b.className+=' in';el.parentNode.insertBefore(b,el.nextSibling)}
+    if(s.img){var w=document.createElement('span');w.className='mtxw'+(e.classList.contains('qp')?'':' il');e.parentNode.insertBefore(w,e);w.appendChild(e);w.appendChild(b)}
+    else{b.className+=' in';e.parentNode.insertBefore(b,e.nextSibling)}
     b.onclick=function(ev){if(ev){ev.preventDefault();ev.stopPropagation()}
-      if(!s.keys.some(has)){toast('កំពុងប្រើរបស់ដើមរួចហើយ គ្មានអ្វីត្រូវដកចេញ');return}
-      if(s.btn){$(s.btn).click()}
-      else{s.keys.forEach(function(k){delete OV[k];var bt=BT();if(bt)delete bt[k]});svOv();if(s.reset)s.reset();pvUpdate()}
-      xSync();toast('ដកចេញរួចរាល់ · ប្រើដើមវិញ')};
+      var bt=BT()||{};
+      if(rem(s)){                                   /* ↺ យករបស់ដើមមកវិញ */
+        delete OV[s.k];delete bt[s.k];
+        if(s.t==='aud'){$('an').dataset.n='';svOv();loadAu()}
+        else{svOv();if(s.k==='vx'){loadVp()}if(s.k==='ox'){$('ovn').textContent='វីដេអូបច្ចុប្បន្ន'}}
+        toast('យករបស់ដើមមកវិញ');
+      }else{                                        /* ✕ លុប (សូម្បីរបស់ដើម) */
+        OV[s.k]=s.t==='img'?BLANK:s.t==='aud'?SIL:1;
+        if(s.t==='aud'){$('an').dataset.n='គ្មានបទចម្រៀង (បានលុប)';svOv();loadAu()}
+        else svOv();
+        toast('លុបរួចរាល់');
+      }
+      xSync();pvUpdate()};
     s.b=b});
+
+  /* បង្ហោះថ្មី → ចេញពីស្ថានភាពលុប */
+  [['vf','vx'],['ovf','ox']].forEach(function(x){var f=$(x[0]);if(f)f.addEventListener('change',function(){delete OV[x[1]];xSync()})});
+  var af=$('af');if(af)af.addEventListener('change',function(){setTimeout(xSync,0)});
+
+  /* ចុច ✕/↺ មិនឱ្យ preview រំកិលលោត */
+  var eb=document.querySelector('.eb');
+  if(eb)['focusin','click'].forEach(function(ev){
+    eb.removeEventListener(ev,pvGo);
+    eb.addEventListener(ev,function(e){if(e.target.closest&&e.target.closest('.mtx'))return;pvGo(e)})});
+
   var _s=svOv;svOv=function(){var r=_s.apply(this,arguments);xSync();return r};
   var _l=loadEd;loadEd=function(){var r=_l.apply(this,arguments);xSync();return r};
   xSync();
